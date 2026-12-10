@@ -134,12 +134,25 @@ export function productDisplayName(product) {
 
 // <title> and meta description for a product page (mirrored in backend lib/seo.js).
 export function productSeo(product) {
-  const price = Number(product.price);
-  const priceText = Number.isFinite(price) && price > 0 ? ` ₹${Math.round(price)}.` : "";
-  const sizes = Array.isArray(product.sizes) && product.sizes.length > 0 ? ` Sizes ${product.sizes.join(", ")}.` : "";
-  const base = String(product.description || "").replace(/\s+/g, " ").trim();
-  let description = `${base ? `${base} ` : `Shop the ${product.name} by ${BRAND_NAME}. `}`.trim() + priceText + sizes;
-  if (description.length > 160) description = `${description.slice(0, 157).replace(/\s+\S*$/, "")}…`;
+  const colors = Array.isArray(product.colors) ? product.colors.filter(Boolean) : [];
+  const colour = colors.length === 1 ? ` in ${colors[0]}` : "";
+  const fit = String(product.fit || "").trim();
+  const material = String(product.material || "").trim().replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+  const fabricLine = [fit && `${fit.charAt(0).toUpperCase()}${fit.slice(1)} fit`, material].filter(Boolean).join(", ");
+  const sizes = Array.isArray(product.sizes) && product.sizes.length > 0 ? `Sizes ${product.sizes.join(", ")}.` : "";
+  const parts = [
+    `${product.name}${colour} by ${BRAND_NAME}.`,
+    fabricLine ? `${fabricLine}.` : "",
+    String(product.description || "").replace(/\s+/g, " ").trim(),
+    sizes,
+  ].filter(Boolean);
+  // Add whole parts while the description stays within ~160 characters.
+  let description = "";
+  for (const part of parts) {
+    const next = description ? `${description} ${part}` : part;
+    if (next.length > 160 && description) continue;
+    description = next.length > 160 ? `${next.slice(0, 157).replace(/\s+\S*$/, "")}…` : next;
+  }
   return {
     title: `${productDisplayName(product)} | Buy Online | ${BRAND_NAME}`,
     description,

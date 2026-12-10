@@ -20,6 +20,8 @@ const Orders = lazy(() => import("./pages/Orders"));
 const OrderDetails = lazy(() => import("./pages/OrderDetails"));
 const ProductDetails = lazy(() => import("./pages/ProductDetails"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const BlogList = lazy(() => import("./pages/Blog"));
+const BlogPost = lazy(() => import("./pages/Blog").then((module) => ({ default: module.BlogPost })));
 import { STATIC_PAGES, collectionPath, privatePageFor, productPath } from "./seo/content";
 import Seo from "./seo/Seo";
 
@@ -1263,6 +1265,8 @@ element={
 }
 />
 
+<Route path="/blog" element={<BlogList />} />
+<Route path="/blog/:slug" element={<BlogPost />} />
 <Route path="*" element={<NotFound />} />
 
     </Routes>

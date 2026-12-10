@@ -986,3 +986,84 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+/* Breadcrumb above the collection title */
+.collection-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #666;
+}
+
+.collection-breadcrumb a {
+  color: #444;
+  text-decoration: none;
+}
+
+.collection-breadcrumb a:hover {
+  color: #0a0a0a;
+  text-decoration: underline;
+}
+
+/* Collection guide: intro copy + FAQ below the products */
+.collection-guide {
+  display: grid;
+  gap: 32px 56px;
+  margin: 64px 0 24px;
+  padding-top: 40px;
+  border-top: 1px solid #e5e5e5;
+}
+
+@media (min-width: 900px) {
+  .collection-guide {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
+.collection-guide h2 {
+  margin: 0 0 14px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0a0a0a;
+}
+
+.collection-guide-copy p {
+  margin: 0 0 12px;
+  max-width: 62ch;
+  color: #444;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.collection-faq-item {
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.collection-faq-item summary {
+  padding: 14px 0;
+  font-weight: 600;
+  color: #0a0a0a;
+  cursor: pointer;
+}
+
+.collection-faq-item p {
+  margin: 0 0 14px;
+  color: #444;
+  line-height: 1.65;
+}
+
+.collection-guide-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+}
+
+.collection-guide-links a {
+  color: #0a0a0a;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}

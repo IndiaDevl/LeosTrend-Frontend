@@ -841,3 +841,13 @@
     animation: none;
   }
 }
+/* SEO: the kicker is the page H1 and the headline is a <p>; keep both looking
+   exactly as before (reset the default h1/p margins and sizes). */
+h1.hero-kicker {
+  margin: 0;
+  line-height: 1.5;
+}
+
+p.hero-title {
+  margin-top: 0;
+}

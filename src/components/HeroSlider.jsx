@@ -171,12 +171,13 @@ export default function HeroSlider() {
 
           <div className="hero-eyebrow">
             <div className="eyebrow-line" />
-            <p className="hero-kicker">LeosTrend Black Label</p>
+            {/* Keyword H1 styled as the small kicker; the big headline below is visual. */}
+            <h1 className="hero-kicker">Premium Oversized T-Shirts &amp; Sweatshirts</h1>
           </div>
 
-          <h1 className="hero-title">
+          <p className="hero-title">
             Black and White,<br /><em>Built for Everyday</em>
-          </h1>
+          </p>
 
           <p className="hero-subtitle">
             Clean silhouettes, premium fabric, and bold minimal energy.

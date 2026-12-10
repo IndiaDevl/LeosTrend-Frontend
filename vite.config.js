@@ -23,6 +23,8 @@ function seoDataPlugin() {
         STATIC_PAGES: seo.STATIC_PAGES,
         PRIVATE_PAGES: seo.PRIVATE_PAGES,
         HOME_FAQ: seo.HOME_FAQ,
+        BLOG_POSTS: seo.BLOG_POSTS,
+        BLOG_PAGE: seo.BLOG_PAGE,
       }
       this.emitFile({ type: 'asset', fileName: 'seo-data.json', source: JSON.stringify(data, null, 2) })
     },

@@ -6,7 +6,7 @@ import { getOptimizedImageUrl } from "../utils/api";
 import { navigateToPageStart } from "../utils/navigation";
 import "./Collection.css";
 import { collectionFromParam, productPath } from "../seo/content";
-import { breadcrumbLd, itemListLd } from "../seo/schema";
+import { breadcrumbLd, faqLd, itemListLd } from "../seo/schema";
 import Seo from "../seo/Seo";
 import NotFound from "./NotFound";
 
@@ -230,16 +230,22 @@ title={searchQuery ? `Search results for “${searchQuery}” | LeosTrend` : col
 description={collectionEntry.description}
 path={collectionUrl}
 image={seoProducts[0]?.imageUrl || seoProducts[0]?.image}
-noindex={Boolean(searchQuery)}
+noindex={Boolean(searchQuery) || (!productsLoading && seoProducts.length === 0)}
 jsonLd={[
 breadcrumbLd([{ name: "Home", path: "/" }, { name: collectionEntry.label, path: collectionUrl }]),
 ...(seoProducts.length > 0 ? [itemListLd(seoProducts)] : []),
+...(collectionEntry.faq?.length ? [faqLd(collectionEntry.faq)] : []),
 ]}
 />
 
 <div className="container collection-shell">
 
 <section className="collection-hero">
+<nav className="collection-breadcrumb" aria-label="Breadcrumb">
+<Link to="/">Home</Link>
+<span aria-hidden="true">/</span>
+<span aria-current="page">{collectionEntry.label}</span>
+</nav>
 <p className="collection-kicker">Curated Drop</p>
 
 <h1 className="collection-title">
@@ -475,6 +481,34 @@ disabled={typeof product.stock === "number" && product.stock <= 0}
 </div>
 
 </div>
+
+{Boolean(collectionEntry.body?.length || collectionEntry.faq?.length) && (
+<section className="collection-guide" aria-labelledby="collection-guide-title">
+{collectionEntry.body?.length > 0 && (
+<div className="collection-guide-copy">
+<h2 id="collection-guide-title">About {collectionEntry.slug === "all" ? "LeosTrend" : collectionEntry.label.toLowerCase()}</h2>
+{collectionEntry.body.map((paragraph) => <p key={paragraph.slice(0, 32)}>{paragraph}</p>)}
+</div>
+)}
+{collectionEntry.faq?.length > 0 && (
+<div className="collection-guide-faq">
+<h2 id={collectionEntry.body?.length ? undefined : "collection-guide-title"}>Questions</h2>
+{collectionEntry.faq.map((item) => (
+<details key={item.q} className="collection-faq-item">
+<summary>{item.q}</summary>
+<p>{item.a}</p>
+</details>
+))}
+</div>
+)}
+<p className="collection-guide-links">
+{collectionEntry.slug !== "oversized-t-shirts" && <Link to="/collections/oversized-t-shirts">Oversized t-shirts</Link>}
+{collectionEntry.slug !== "sweatshirts" && <Link to="/collections/sweatshirts">Sweatshirts</Link>}
+{collectionEntry.slug !== "all" && <Link to="/collections/all">All products</Link>}
+<Link to="/about">Our story</Link>
+</p>
+</section>
+)}
 
 </div>
 
