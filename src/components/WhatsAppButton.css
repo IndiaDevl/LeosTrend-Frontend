@@ -1,0 +1,28 @@
+.wa-float {
+  position: fixed;
+  right: var(--gutter, 16px);
+  bottom: calc(var(--gutter, 16px) + env(safe-area-inset-bottom));
+  z-index: 1500;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s var(--ease, ease);
+}
+.wa-float:hover { transform: translateY(-2px); }
+.wa-float:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 3px; }
+/* Keep clear of the mobile bottom tab bar and the sticky add-to-cart bar */
+@media (max-width: 767.98px) {
+  .wa-float { bottom: calc(var(--mobile-bottom-nav-height, 64px) + 16px); width: 48px; height: 48px; }
+  .product-details-page ~ .wa-float,
+  body:has(.pd-sticky-bar.is-visible) .wa-float { bottom: calc(var(--mobile-bottom-nav-height, 64px) + 84px); }
+}
+/* Stack the existing scroll-to-top button above the WhatsApp button */
+body:has(.wa-float) .scroll-up-btn { bottom: 96px; }
+@media (max-width: 767.98px) {
+  body:has(.wa-float) .scroll-up-btn { bottom: calc(var(--mobile-bottom-nav-height, 64px) + 76px + env(safe-area-inset-bottom)); }
+}

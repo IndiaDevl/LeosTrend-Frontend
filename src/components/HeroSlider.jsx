@@ -4,10 +4,13 @@ import { getOptimizedImageUrl } from "../utils/api";
 import "./HeroSlider.css";
 
 const SLIDES = [
-  { img: "https://i.ibb.co/bjfzLFMD/banner-1.png" },
-  { img: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=1600" },
-  { img: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?q=80&w=1600" },
-  { img: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?q=80&w=1600" },
+  // Hosted on the store's own Cloudinary account (folder leostrend/site), so
+  // Cloudinary serves AVIF/WebP at the requested width (f_auto,q_auto).
+  // TODO(owner): hero-1 is only 640px wide; upload a larger original to replace it.
+  { img: "https://res.cloudinary.com/dzb32pohu/image/upload/v1796897060/leostrend/site/hero-1.png" },
+  { img: "https://res.cloudinary.com/dzb32pohu/image/upload/v1796896952/leostrend/site/hero-2.jpg" },
+  { img: "https://res.cloudinary.com/dzb32pohu/image/upload/v1796896953/leostrend/site/hero-3.jpg" },
+  { img: "https://res.cloudinary.com/dzb32pohu/image/upload/v1796896954/leostrend/site/hero-4.jpg" },
 ];
 
 export default function HeroSlider() {
@@ -25,7 +28,9 @@ export default function HeroSlider() {
   const stripRef = useRef(null);
   const panelImgRef = useRef(null);
   const timerRef = useRef(null);
-  const isAutoPlayEnabled = isHeroVisible && isDocumentVisible;
+  const prefersReducedMotion = typeof window !== "undefined"
+    && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const isAutoPlayEnabled = isHeroVisible && isDocumentVisible && !prefersReducedMotion;
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -63,7 +68,9 @@ export default function HeroSlider() {
     return () => observer.disconnect();
   }, []);
 
-  const getHeroImage = (img, width) => getOptimizedImageUrl(img, { width, height: 1000 });
+  const getHeroImage = (img, width) => getOptimizedImageUrl(img, { width, height: 1000, dpr: 1 });
+  const HERO_WIDTHS = [480, 768, 1080, 1440, 1920];
+  const getHeroSrcSet = (img) => HERO_WIDTHS.map((w) => `${getHeroImage(img, w)} ${w}w`).join(", ");
 
   const goTo = (n) => {
     const next = (n + SLIDES.length) % SLIDES.length;
@@ -141,8 +148,10 @@ export default function HeroSlider() {
       <div className="hero-slider">
         <div className="hero-slide active">
           <img
-            src={getHeroImage(SLIDES[current].img, isMobileViewport ? 900 : 1600)}
-            alt="LeosTrend collection"
+            src={getHeroImage(SLIDES[current].img, isMobileViewport ? 768 : 1440)}
+            srcSet={getHeroSrcSet(SLIDES[current].img)}
+            sizes="100vw"
+            alt="Model wearing LeosTrend black and white streetwear"
             className="hero-image"
             loading="eager"
             fetchPriority="high"
@@ -183,16 +192,16 @@ export default function HeroSlider() {
 
           <div className="hero-stats">
             <div className="stat-item">
-              <span className="stat-num">50+</span>
-              <span className="stat-label">Happy Customers</span>
+              <span className="stat-num">Free</span>
+              <span className="stat-label">Shipping on 1 Item</span>
             </div>
             <div className="stat-item">
               <span className="stat-num">48hr</span>
               <span className="stat-label">Quick Dispatch</span>
             </div>
             <div className="stat-item">
-              <span className="stat-num">100%</span>
-              <span className="stat-label">Premium Fabric</span>
+              <span className="stat-num">S–XL</span>
+              <span className="stat-label">Oversized Fits</span>
             </div>
           </div>
 

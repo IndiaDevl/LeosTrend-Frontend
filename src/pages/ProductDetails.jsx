@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { Link, useParams } from "react-router-dom";
+import Dialog from "../components/ui/Dialog";
+import { WHATSAPP_NUMBER, buildWhatsAppLink } from "../config/site";
 import { FaHeart, FaRegHeart, FaShareAlt } from "react-icons/fa";
 import useBodyScrollLock from "../utils/useBodyScrollLock";
 import {
   PRODUCTS_UPDATED_EVENT,
   getProductDetailApiUrl,
   getProductReviewsApiUrl,
+  getOptimizedImageUrl,
   normalizeProduct,
 } from "../utils/api";
 import "./ProductDetails.css";
@@ -97,11 +100,41 @@ const [reviewSubmitting, setReviewSubmitting] = useState(false);
 const galleryTrackRef = useRef(null);
 const lightboxFrameRef = useRef(null);
 const lightboxDragRef = useRef({ startX: 0, startY: 0, panX: 0, panY: 0 });
+const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+const [showStickyBar, setShowStickyBar] = useState(false);
+const addBtnRef = useRef(null);
+
+// Sticky mobile add-to-cart: visible only while the main button is off screen.
+useEffect(() => {
+  const target = addBtnRef.current;
+  if (!target || typeof IntersectionObserver === "undefined") return undefined;
+  const observer = new IntersectionObserver(
+    ([entry]) => setShowStickyBar(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+    { threshold: 0 }
+  );
+  observer.observe(target);
+  return () => observer.disconnect();
+}, [product]);
+
+// Related products: same category first, one card per design name.
+const relatedProducts = useMemo(() => {
+  if (!product) return [];
+  const seen = new Set([String(product.name || "").trim().toLowerCase()]);
+  const pick = (list) => list.filter((item) => {
+    const key = String(item.name || "").trim().toLowerCase();
+    if (String(item.id) === String(product.id) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const sameCategory = pick(tshirts.filter((item) => item.category === product.category));
+  const others = pick(tshirts.filter((item) => item.category !== product.category));
+  return [...sameCategory, ...others].slice(0, 4);
+}, [product, tshirts]);
 
 useBodyScrollLock(lightboxOpen, "product-lightbox-open");
 
 useEffect(() => {
-  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  if (window.scrollY > 1) window.scrollTo({ top: 0, left: 0, behavior: "auto" });
 }, [decodedId]);
 
 useEffect(() => {
@@ -177,8 +210,10 @@ useEffect(() => {
   loadReviews(1);
 }, [decodedId]);
 
-const safeMrp = product?.mrp || product?.price || 1;
-const discount = Math.max(0, Math.round((1 - Number(product?.price || 0) / safeMrp) * 100));
+const hasDiscount = Number(product?.mrp) > Number(product?.price);
+const discount = hasDiscount
+? Math.round((1 - Number(product.price) / Number(product.mrp)) * 100)
+: 0;
 const availableSizes = Array.isArray(product?.sizes) && product.sizes.length > 0 ? product.sizes : ["M"];
 const sizeChartRows = availableSizes.map((sizeLabel) => {
   const normalizedSize = normalizeSizeKey(sizeLabel);
@@ -525,9 +560,11 @@ return(
 
 <div className="image-sheen" />
 
+{hasDiscount && (
 <span className="discount">
 {discount}% OFF
 </span>
+)}
 
 {outOfStock && (
 <span className="stock-badge">Out of Stock</span>
@@ -579,9 +616,12 @@ aria-label="Next image"
 {productImages.map((image, index) => (
 <div className="details-gallery-slide" key={`${image}-${index}`}>
 <img
-src={image}
+src={getOptimizedImageUrl(image, { width: 900, height: 1125, dpr: 1 })}
+srcSet={[480, 720, 900, 1200].map((w) => `${getOptimizedImageUrl(image, { width: w, height: Math.round(w * 1.25), dpr: 1 })} ${w}w`).join(", ")}
+sizes="(min-width: 1024px) 50vw, 100vw"
 alt={`${product.name} view ${index + 1}`}
-loading="lazy"
+loading={index === 0 ? "eager" : "lazy"}
+fetchPriority={index === 0 ? "high" : "auto"}
 decoding="async"
 className={`details-gallery-image ${index === activeMediaIndex ? "is-active" : ""}`}
 style={{ transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%` }}
@@ -606,7 +646,7 @@ className={`details-thumb-btn ${index === activeMediaIndex ? "active" : ""}`}
 onClick={() => jumpToMedia(index)}
 aria-label={`View image ${index + 1}`}
 >
-<img src={image} alt="" className="details-thumb-img" loading="lazy" decoding="async"/>
+<img src={getOptimizedImageUrl(image, { width: 160, height: 200 })} alt="" className="details-thumb-img" loading="lazy" decoding="async" width="80" height="100"/>
 </button>
 ))}
 </div>
@@ -671,13 +711,14 @@ aria-pressed={isWishlisted}
 ₹{displayPrice}
 </span>
 
-{displayMrp && (
+{hasDiscount && (
+<>
 <span className="mrp">
 ₹{displayMrp}
 </span>
-)}
-
 <span className="savings-pill">Save ₹{displaySavings}</span>
+</>
+)}
 
 </div>
 
@@ -721,8 +762,18 @@ disabled={getStockForSize(product, size) <= 0}
 </div>
 </div>
 
+<div className="size-guide-row">
+  {selectedSizeChest !== undefined && (
+    <span className="size-guide-selected">{selectedSize}: {selectedSizeChest}" chest</span>
+  )}
+  <button type="button" className="size-guide-btn" onClick={() => setSizeGuideOpen(true)}>
+    Size guide
+  </button>
+</div>
+
+<Dialog open={sizeGuideOpen} onClose={() => setSizeGuideOpen(false)} title="Size guide">
 <div className="size-chart-wrap" aria-label="Size chart">
-  <p className="size-chart-title">Size Chart (Chest in inches)</p>
+  <p className="size-chart-title">Chest measurement in inches</p>
   <div className="size-chart-grid">
     {sizeChartRows.map((row) => (
       <div key={`size-chart-${row.size}`} className={`size-chart-item ${normalizeSizeKey(row.size) === normalizeSizeKey(selectedSize) ? "active" : ""}`}>
@@ -735,6 +786,22 @@ disabled={getStockForSize(product, size) <= 0}
     <p className="size-chart-selected">Selected: {selectedSize} = {selectedSizeChest}" chest</p>
   )}
 </div>
+<div className="size-guide-howto">
+  <h3>How to measure</h3>
+  <p>Lay a T-shirt that fits you flat and measure straight across, armpit to armpit. Double it for the chest size, then compare with the chart.</p>
+  <p>Our oversized tees are cut roomy on purpose. If you prefer a closer fit, choose one size down.</p>
+  {WHATSAPP_NUMBER && (
+    <a
+      className="size-guide-help"
+      href={buildWhatsAppLink(`Hi LeosTrend, I need help choosing a size for ${product.name}.`)}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Still unsure? Ask us on WhatsApp
+    </a>
+  )}
+</div>
+</Dialog>
 
 <div className="qty-wrap">
 <span>Quantity</span>
@@ -757,6 +824,7 @@ disabled={getStockForSize(product, size) <= 0}
 </div>
 
 <button
+ref={addBtnRef}
 className={`add-btn ${outOfStock ? "is-disabled" : ""} ${isBogoOfferActive ? "bogo-active" : ""}`}
 onClick={handleAddToCart}
 disabled={outOfStock}
@@ -777,7 +845,7 @@ Back to {product.category}
 
 <div className="details-foot-grid">
 <article>
-<h4>Style Notes</h4>
+<h2 className="details-h4">Style Notes</h2>
 <ul>
 <li>Relaxed drape designed for statement layering.</li>
 <li>Soft-touch interior for all-day comfort.</li>
@@ -786,7 +854,7 @@ Back to {product.category}
 </article>
 
 <article>
-<h4>Delivery</h4>
+<h2 className="details-h4">Delivery</h2>
 <p>Dispatch in 24-48 hrs</p>
 <p>Shipping: Free for 1 item, ₹50 for 2+ items</p>
 <p>Secure packaging with quality seal</p>
@@ -795,7 +863,7 @@ Back to {product.category}
 
 {(product.material || product.fit || product.careInstructions || product.sku) && (
   <div className="details-specs-block">
-    <h4>Product Specs</h4>
+    <h2 className="details-h4">Product Specs</h2>
     <dl className="details-specs-dl">
       {product.sku && (
         <>
@@ -833,7 +901,7 @@ Back to {product.category}
 
 <section className="product-reviews-block" aria-label="Customer reviews">
   <div className="product-reviews-head">
-    <h3>Customer Reviews</h3>
+    <h2 className="details-h3">Customer Reviews</h2>
     <span>{hasReviews ? `${averageRating.toFixed(1)} / 5 (${reviewCount})` : "No reviews yet"}</span>
   </div>
 
@@ -954,6 +1022,48 @@ Back to {product.category}
 
 </div>
 
+{relatedProducts.length > 0 && (
+<section className="container related-products" aria-labelledby="related-products-title">
+  <h2 id="related-products-title" className="related-products-title">You may also like</h2>
+  <ul className="related-products-grid">
+    {relatedProducts.map((item) => (
+      <li key={item.id} className="related-card">
+        <Link to={`/product/${encodeURIComponent(item.id)}`} className="related-card-link">
+          <span className="related-card-media">
+            <img
+              src={getOptimizedImageUrl(item.image, { width: 480, height: 600 })}
+              alt={item.name}
+              loading="lazy"
+              decoding="async"
+              width="480"
+              height="600"
+            />
+          </span>
+          <span className="related-card-name">{item.name}</span>
+          <span className="related-card-price">₹{item.price}</span>
+        </Link>
+      </li>
+    ))}
+  </ul>
+</section>
+)}
+
+<div className={`pd-sticky-bar${showStickyBar ? " is-visible" : ""}`} aria-hidden={!showStickyBar}>
+  <div className="pd-sticky-info">
+    <span className="pd-sticky-name">{product.name}</span>
+    <span className="pd-sticky-meta">₹{displayPrice} · Size {selectedSize}</span>
+  </div>
+  <button
+    type="button"
+    className="pd-sticky-btn"
+    onClick={handleAddToCart}
+    disabled={outOfStock}
+    tabIndex={showStickyBar ? 0 : -1}
+  >
+    {outOfStock ? "Out of stock" : "Add to cart"}
+  </button>
+</div>
+
 {lightboxOpen && (
 <div className="details-lightbox" onClick={closeLightbox} role="dialog" aria-modal="true" aria-label="Product image viewer">
 <button
@@ -1014,7 +1124,7 @@ onPointerUp={handleLightboxPointerEnd}
 onPointerLeave={handleLightboxPointerEnd}
 >
 <img
-src={productImages[activeMediaIndex]}
+src={getOptimizedImageUrl(productImages[activeMediaIndex], { width: 1800, height: 2250, quality: "auto:best", dpr: 1 })}
 alt={`${product.name} full view ${activeMediaIndex + 1}`}
 className="details-lightbox-image"
 loading="eager"

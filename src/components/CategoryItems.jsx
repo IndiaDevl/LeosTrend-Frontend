@@ -9,7 +9,7 @@ const categoryItems = [
     title: "OVERSIZED",
     badge: "T-Shirts",
     image:
-      "https://res.cloudinary.com/dppuhxbti/image/upload/v1782810854/ChatGPT_Image_Jun_30_2026_02_33_21_PM_v5swa7.png",
+      "https://res.cloudinary.com/dzb32pohu/image/upload/v1796896955/leostrend/site/category-oversized.png",
   },
   {
     key: "sweatshirts",
@@ -72,9 +72,12 @@ function CategoryItems() {
                 {category.badge}
               </span>
               <img
-                src={getOptimizedImageUrl(category.image, { width: 900, height: 1100 })}
+                src={getOptimizedImageUrl(category.image, { width: 600, height: 733, dpr: 1 })}
+                srcSet={[360, 600, 900].map((w) => `${getOptimizedImageUrl(category.image, { width: w, height: Math.round(w * 1.22), dpr: 1 })} ${w}w`).join(", ")}
+                sizes="(min-width: 1024px) 25vw, 50vw"
                 alt={category.title}
                 loading="lazy"
+                decoding="async"
                 draggable="false"
               />
             </div>

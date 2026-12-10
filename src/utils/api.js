@@ -108,7 +108,15 @@ export const resolveImageUrl = (image) => {
 };
 
 const CLOUDINARY_UPLOAD_SEGMENT = "/image/upload/";
-const CLOUDINARY_FETCH_BASE = "https://res.cloudinary.com/dppuhxbti/image/fetch/";
+// Optional: resize non-Cloudinary images through a Cloudinary account that
+// allows "Fetched URL" delivery (VITE_CLOUDINARY_FETCH_CLOUD=<cloud name>).
+// Previously this was hard-coded to the old account (dppuhxbti). The store's
+// own account (dzb32pohu) blocks fetched URLs, so by default external images
+// are now used as-is. All product and site images are uploaded to dzb32pohu.
+const CLOUDINARY_FETCH_CLOUD = String(import.meta.env.VITE_CLOUDINARY_FETCH_CLOUD || "").trim();
+const CLOUDINARY_FETCH_BASE = CLOUDINARY_FETCH_CLOUD
+  ? `https://res.cloudinary.com/${CLOUDINARY_FETCH_CLOUD}/image/fetch/`
+  : "";
 
 export const getOptimizedImageUrl = (image, options = {}) => {
   const resolved = resolveImageUrl(image);
@@ -147,6 +155,7 @@ export const getOptimizedImageUrl = (image, options = {}) => {
   }
 
   if (!resolved.includes("res.cloudinary.com") || !resolved.includes(CLOUDINARY_UPLOAD_SEGMENT)) {
+    if (!CLOUDINARY_FETCH_BASE) return resolved;
     const transforms = [`f_${format}`, `q_${quality}`, `dpr_${dpr}`];
 
     if (crop) {

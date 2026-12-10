@@ -7,7 +7,8 @@ const isNetlifyBuild = process.env.NETLIFY === 'true'
 export default defineConfig({
   plugins: [react()],
   build: {
-    outDir: isNetlifyBuild ? 'dist' : '../backend/dist',
+    // BUILD_OUT_DIR lets you build somewhere else (e.g. for testing) without touching ../backend/dist
+    outDir: process.env.BUILD_OUT_DIR || (isNetlifyBuild ? 'dist' : '../backend/dist'),
     emptyOutDir: true,
   },
   server: {

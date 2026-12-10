@@ -474,24 +474,6 @@
   }
 }
 
-/* ✅ ADD HERE — VERY LAST */
-@media (max-width: 640px) {
-
-  .hero {
-    width: 100vw !important;
-    max-width: 100vw !important;
-
-    position: relative;
-    left: 50%;
-    right: 50%;
-    margin-left: -50vw !important;
-    margin-right: -50vw !important;
-
-    padding: 0 !important;
-  }
-
-}
-
 /* ═══════════════════════════════════════
    MONOCHROME THEME OVERRIDE (V2)
 ═══════════════════════════════════════ */

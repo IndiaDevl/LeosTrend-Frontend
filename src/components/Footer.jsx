@@ -1,19 +1,21 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
+import { buildWhatsAppLink, INSTAGRAM_URL, WHATSAPP_NUMBER } from "../config/site";
 import "./Footer.css";
 
 const storeLinks = [
-  { label: "Home", to: "/" },
-  { label: "Collection", to: "/collection/oversized" },
-  { label: "Contact", to: "/contact" },
-  { label: "About", to: "/about" },
+  { label: "Shop all", to: "/collection/all" },
+  { label: "New drops", to: "/collection/all?sort=newest" },
+  { label: "Oversized tees", to: "/collection/oversized" },
+  { label: "Sweatshirts", to: "/collection/sweatshirts" },
+  { label: "Our story", to: "/about" },
 ];
 
 const quickLinks = [
-  { label: "Contact Support", to: "/contact" },
-  { label: "About Brand", to: "/about" },
-  { label: "Shop Collection", to: "/collection/oversized" },
-  { label: "Orders", to: "/orders" },
+  { label: "Track your order", to: "/orders" },
+  { label: "Contact us", to: "/contact" },
+  { label: "Returns & replacements", to: "/terms" },
+  { label: "Wishlist", to: "/wishlist" },
 ];
 
 const legalLinks = [
@@ -22,8 +24,6 @@ const legalLinks = [
 ];
 
 function Footer() {
-  const [email, setEmail] = useState("");
-  const [done, setDone] = useState(false);
 
   return (
     <footer className="ft">
@@ -50,7 +50,7 @@ function Footer() {
 
         {/* ── NAV COLUMNS ── */}
         <nav className="ft__nav-col">
-          <h3 className="ft__nav-title">Our Store</h3>
+          <h3 className="ft__nav-title">Shop</h3>
           <ul>
             {storeLinks.map(l => (
               <li key={l.label}><Link to={l.to}>{l.label}</Link></li>
@@ -59,7 +59,7 @@ function Footer() {
         </nav>
 
         <nav className="ft__nav-col">
-          <h3 className="ft__nav-title">Quick Links</h3>
+          <h3 className="ft__nav-title">Help</h3>
           <ul>
             {quickLinks.map(l => (
               <li key={l.label}><Link to={l.to}>{l.label}</Link></li>
@@ -67,30 +67,29 @@ function Footer() {
           </ul>
         </nav>
 
-        {/* ── NEWSLETTER ── */}
+        {/* ── DROP ALERTS ──
+            The old email form did not save anything (no newsletter backend),
+            so it is replaced by WhatsApp / Instagram links from config/site.js. */}
         <div className="ft__newsletter">
-          <h3 className="ft__nav-title">Newsletter</h3>
+          <h3 className="ft__nav-title">Drop alerts</h3>
           <p className="ft__nl-text">
             First access to drops, restocks &amp; limited releases.
           </p>
-
-          {done ? (
-            <p className="ft__nl-thanks">You're on the list. ✦</p>
+          {WHATSAPP_NUMBER || INSTAGRAM_URL ? (
+            <div className="ft__nl-form">
+              {WHATSAPP_NUMBER && (
+                <a className="ft__nl-btn ft__nl-link" href={buildWhatsAppLink("Hi LeosTrend, please add me to drop alerts.")} target="_blank" rel="noopener noreferrer">
+                  Get alerts on WhatsApp
+                </a>
+              )}
+              {INSTAGRAM_URL && (
+                <a className="ft__nl-btn ft__nl-link" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+                  Follow on Instagram
+                </a>
+              )}
+            </div>
           ) : (
-            <form className="ft__nl-form" onSubmit={e => { e.preventDefault(); if (email) setDone(true); }}>
-              <div className="ft__nl-field">
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="your@email.com"
-                  className="ft__nl-input"
-                />
-                <button type="submit" className="ft__nl-btn">Join</button>
-              </div>
-              <p className="ft__nl-fine">No spam. Unsubscribe anytime.</p>
-            </form>
+            <Link className="ft__nl-btn ft__nl-link" to="/collection/all?sort=newest">See the latest drop</Link>
           )}
         </div>
 

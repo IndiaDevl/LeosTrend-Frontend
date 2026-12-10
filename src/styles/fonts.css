@@ -1,0 +1,24 @@
+/* ==========================================================================
+   Self-hosted fonts (SIL Open Font License). Two families only:
+   Sora    – body / UI          (variable, 100–800)
+   Cinzel  – display / brand    (variable, 400–900)
+   Older CSS still names Syne, Space Grotesk and Manrope: those names are
+   aliased to the same Sora file, so no extra download happens.
+   ========================================================================== */
+@font-face {
+  font-family: "Sora";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../assets/fonts/sora-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "Cinzel";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url("../assets/fonts/cinzel-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face { font-family: "Syne"; font-display: swap; font-weight: 100 800; src: url("../assets/fonts/sora-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Space Grotesk"; font-display: swap; font-weight: 100 800; src: url("../assets/fonts/sora-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Manrope"; font-display: swap; font-weight: 100 800; src: url("../assets/fonts/sora-latin-wght-normal.woff2") format("woff2-variations"); }

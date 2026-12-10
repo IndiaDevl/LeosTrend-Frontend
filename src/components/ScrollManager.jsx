@@ -54,13 +54,12 @@ function ScrollManager() {
 
   // When pathname changes, either restore (back/forward) or jump to top (new nav)
   useLayoutEffect(() => {
-    if (navType === "POP") {
-      // Back / forward button — restore saved position
-      const saved = scrollMap.current.get(pathname) ?? 0;
-      window.scrollTo({ top: saved, behavior: "auto" });
-    } else {
-      // Normal link click / programmatic navigation — go to top
-      window.scrollTo({ top: 0, behavior: "auto" });
+    // Back / forward restores the saved position; other navigation goes to top.
+    const target = navType === "POP" ? (scrollMap.current.get(pathname) ?? 0) : 0;
+    // Skip when already there: scrollTo forces a full synchronous layout,
+    // which was the single biggest main-thread cost on first load.
+    if (Math.abs(window.scrollY - target) > 1) {
+      window.scrollTo({ top: target, behavior: "auto" });
     }
   }, [pathname, navType]);
 

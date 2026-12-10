@@ -1,284 +1,62 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500&display=swap');
-
+/* Trust strip: static grid, no marquee (nothing gets cut off). */
 .ts-section {
-  width: 100%;
-  background: #fff;
-  border-top: 1px solid #ebebeb;
-  border-bottom: 1px solid #ebebeb;
-  font-family: 'DM Sans', sans-serif;
-  overflow: hidden;
+  background: #0a0a0a;
+  color: #fff;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* DESKTOP GRID */
-.ts-inner-desktop {
+.ts-grid {
+  list-style: none;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
 }
 
-/* MARQUEE WRAPPER */
-.ts-marquee-wrapper {
-  display: none;
-  overflow: hidden;
-  width: 100%;
-}
-
-.ts-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: tsMarquee 18s linear infinite;
-}
-
-
-
-
-@keyframes tsMarquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-
-/* CARD */
-.ts-card {
-  padding: 44px 40px;
+.ts-item {
   display: flex;
   align-items: flex-start;
-  gap: 22px;
-  border-right: 1px solid #ebebeb;
-  position: relative;
-  overflow: hidden;
-  cursor: default;
-  background: #fff;
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-    background 0.35s ease;
+  gap: 12px;
+  padding: 18px 8px;
+  min-width: 0;
 }
 
-.ts-card--revealed {
-  opacity: 1;
-  transform: translateY(0);
-}
+.ts-item:nth-child(odd) { padding-left: 0; }
 
-/* Marquee cards are always visible — no reveal animation */
-.ts-marquee-track .ts-card {
-  opacity: 1;
-  transform: none;
-  transition: background 0.35s ease;
-  flex: 0 0 260px;
-  width: 260px;
-  padding: 28px 24px;
-  min-height: 140px;
-}
-
-.ts-card:last-child { border-right: none; }
-
-.ts-card::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 2px;
-  background: #0a0a0a;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ts-card:hover { background: #f9f9f9; }
-  .ts-card:hover::before { transform: scaleX(1); }
-  .ts-card:hover .ts-icon-wrap { background: #0a0a0a; border-color: #0a0a0a; }
-  .ts-card:hover .ts-svg { stroke: #fff; }
-  .ts-card:hover .ts-num { color: #aaa; }
-  .ts-card:hover .ts-text { color: #555; }
-  .ts-card:hover .ts-title::after { transform: scaleX(1); }
-}
-
-/* ICON */
-.ts-icon-wrap {
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  border: 1px solid #e0e0e0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #fff;
-  transition: background 0.35s ease, border-color 0.35s ease;
-}
-
-.ts-svg {
-  width: 18px;
-  height: 18px;
-  stroke: #0a0a0a;
-  stroke-width: 1.7;
+.ts-icon {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
   fill: none;
-  transition: stroke 0.35s ease;
-}
-
-/* BODY */
-.ts-body { flex: 1; overflow: hidden; }
-
-.ts-num {
-  font-size: 10px;
-  letter-spacing: 3px;
-  color: #d0d0d0;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-  transition: color 0.35s ease;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .ts-title {
-  font-family: 'Playfair Display', serif;
-  font-size: 17px;
-  font-weight: 700;
-  color: #0a0a0a;
-  margin-bottom: 6px;
-  line-height: 1.2;
-  position: relative;
-  display: inline-block;
-}
-
-.ts-title::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 100%;
-  height: 1px;
-  background: #0a0a0a;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.05s;
-}
-
-.ts-text {
+  margin: 0 0 2px;
   font-size: 13px;
-  font-weight: 300;
-  color: #888;
-  line-height: 1.75;
-  transition: color 0.35s ease;
-}
-
-/* TABLET */
-@media (max-width: 900px) {
-  .ts-card { padding: 32px 24px; }
-}
-
-/* MOBILE/TABLET — show marquee, hide desktop grid earlier to avoid cramped cards */
-@media (max-width: 900px) {
-  .ts-inner-desktop { display: none; }
-  .ts-marquee-wrapper { display: block; }
-  .ts-marquee-track { animation-duration: 22s; }
-  .ts-marquee-track .ts-card {
-    flex: 0 0 280px;
-    width: 280px;
-  }
-}
-
-@media (max-width: 640px) {
-  .ts-marquee-track .ts-title { font-size: 13px; }
-  .ts-marquee-track .ts-text { font-size: 10px; line-height: 1.45; }
-  .ts-marquee-track .ts-icon-wrap { width: 36px; height: 36px; }
-  .ts-marquee-track .ts-svg { width: 14px; height: 14px; }
-  .ts-marquee-track .ts-card {
-    flex: 0 0 250px;
-    width: 250px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ts-card { opacity: 1; transform: none; transition: none; }
-  .ts-marquee-track { animation: none; }
-}
-
-/* ── Monochrome Premium Override ─────────────────────────────────── */
-.ts-section {
-  background: linear-gradient(180deg, #050505 0%, #0a0a0a 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.ts-card {
-  background: linear-gradient(170deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01));
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.ts-card::before {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.65);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ts-card:hover {
-    background: linear-gradient(170deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
-  }
-
-  .ts-card:hover .ts-icon-wrap {
-    background: #ffffff;
-    border-color: rgba(255, 255, 255, 0.92);
-  }
-
-  .ts-card:hover .ts-svg {
-    stroke: #0a0a0a;
-  }
-
-  .ts-card:hover .ts-num {
-    color: rgba(255, 255, 255, 0.62);
-  }
-
-  .ts-card:hover .ts-text {
-    color: rgba(255, 255, 255, 0.9);
-  }
-}
-
-.ts-icon-wrap {
-  border-color: rgba(255, 255, 255, 0.26);
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.ts-svg {
-  stroke: #ffffff;
-}
-
-.ts-num {
-  color: rgba(255, 255, 255, 0.38);
-  letter-spacing: 2px;
-}
-
-.ts-title {
-  font-family: "Space Grotesk", "Sora", sans-serif;
-  font-size: 18px;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.ts-title::after {
-  background: rgba(255, 255, 255, 0.72);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
 }
 
 .ts-text {
-  color: rgba(255, 255, 255, 0.72);
-  font-family: "Manrope", "DM Sans", sans-serif;
-  font-weight: 400;
-  line-height: 1.62;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.66);
 }
 
-@media (max-width: 640px) {
-  .ts-marquee-track .ts-card {
-    background: linear-gradient(170deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
-    border-right: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .ts-marquee-track .ts-title {
-    font-size: 14px;
-  }
-
-  .ts-marquee-track .ts-text {
-    font-size: 11px;
-    line-height: 1.5;
-  }
+@media (min-width: 1024px) {
+  .ts-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ts-item { padding: 26px 20px; border-left: 1px solid rgba(255, 255, 255, 0.1); }
+  .ts-item:first-child { border-left: 0; padding-left: 0; }
+  .ts-item:nth-child(odd) { padding-left: 20px; }
+  .ts-item:first-child { padding-left: 0; }
+  .ts-title { font-size: 14px; }
+  .ts-text { font-size: 13px; }
 }

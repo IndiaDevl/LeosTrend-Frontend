@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BrowserRouter as Router, Routes, Route, Link, NavLink, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { FaShoppingCart, FaHeart, FaHome, FaTshirt, FaBoxOpen, FaInfoCircle, FaPhoneAlt, FaChevronRight, FaChevronDown, FaSearch } from "react-icons/fa";
@@ -6,44 +6,65 @@ import { FiSearch, FiHome, FiShoppingBag, FiPackage, FiHeart, FiShoppingCart } f
 import axios from "axios";
 
 import Home from "./pages/Home";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Cart from "./pages/Cart";
-import Checkout from "./pages/Checkout";
 import { CheckoutProvider } from "./context/CheckoutContext";
-import Collection from "./pages/Collection";
-import Wishlist from "./pages/Wishlist";
-import OrderSuccess from "./pages/OrderSuccess";
-import Orders from "./pages/Orders";
-import OrderDetails from "./pages/OrderDetails";
-import ProductDetails from "./pages/ProductDetails";
+
+// Route-level code splitting: only the home page ships in the main bundle.
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Cart = lazy(() => import("./pages/Cart"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const Collection = lazy(() => import("./pages/Collection"));
+const Wishlist = lazy(() => import("./pages/Wishlist"));
+const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
+const Orders = lazy(() => import("./pages/Orders"));
+const OrderDetails = lazy(() => import("./pages/OrderDetails"));
+const ProductDetails = lazy(() => import("./pages/ProductDetails"));
 import { scrollToPageStart } from "./utils/navigation";
 import DesktopNavbar from "./components/DesktopNavbar";
 import MobileNavbar from "./components/MobileNavbar";
 import useRipple from "./utils/useRipple";
-import { homeProducts } from "./data/products";
 import AdminRoute from "./components/AdminRoute";
-import AdminLogin from "./pages/Admin/AdminLogin";
-import AdminDashboard from "./pages/Admin/AdminDashboard";
-import AddProduct from "./pages/Admin/AddProduct";
-import ManageProducts from "./pages/Admin/ManageProducts";
-import AdminOrders from "./pages/Admin/AdminOrders";
-import AdminReviews from "./pages/Admin/AdminReviews";
-import AdminBogo from "./pages/Admin/AdminBogo";
+const AdminLogin = lazy(() => import("./pages/Admin/AdminLogin"));
+const AdminDashboard = lazy(() => import("./pages/Admin/AdminDashboard"));
+const AddProduct = lazy(() => import("./pages/Admin/AddProduct"));
+const ManageProducts = lazy(() => import("./pages/Admin/ManageProducts"));
+const AdminOrders = lazy(() => import("./pages/Admin/AdminOrders"));
+const AdminReviews = lazy(() => import("./pages/Admin/AdminReviews"));
+const AdminBogo = lazy(() => import("./pages/Admin/AdminBogo"));
+
+// Warm up the most likely next pages once the browser is idle.
+const prefetchCommonRoutes = () => {
+  import("./pages/Collection");
+  import("./pages/ProductDetails");
+  import("./pages/Cart");
+};
+
+function RouteFallback() {
+  return (
+    <div className="route-fallback" role="status" aria-live="polite">
+      <span className="visually-hidden">Loading page…</span>
+    </div>
+  );
+}
 import { API_BASE_URL, normalizeProduct, PRODUCTS_API_URL, PRODUCTS_UPDATED_EVENT } from "./utils/api";
 
 import Loader from "./components/Loader";
+import CartDrawer from "./components/CartDrawer";
+import Footer from "./components/Footer";
+import WhatsAppButton from "./components/WhatsAppButton";
 import ScrollManager from "./components/ScrollManager";
 import ScrollUpButton from "./components/ScrollUpButton";
 import TopProgressBar from "./components/TopProgressBar";
 import Layout from "./layout/Layout";
 import useBodyScrollLock from "./utils/useBodyScrollLock";
 
+import "./styles/fonts.css";
 import "./App.css";
+import "./styles/layout.css";
 
 const CART_STORAGE_KEY = "leostrend_cart";
 const SEARCH_STORAGE_KEY = "leostrend_recent_searches";
-const NAVBAR_MOBILE_MEDIA_QUERY = "(max-width: 992px)";
+const NAVBAR_MOBILE_MEDIA_QUERY = "(max-width: 767.98px)";
 
 const getIsMobileNavbarViewport = () => {
   if (typeof window === "undefined") return false;
@@ -220,7 +241,7 @@ const reconcileWishlistItems = (items, products) => {
 };
 
 /* ── Cart-add toast ─────────────────────────────────────────────── */
-function CartToast({ toast, onDismiss }) {
+function CartToast({ toast, onDismiss, onView }) {
   if (!toast) return null;
   return (
     <div className="cart-toast" role="status" aria-live="polite">
@@ -233,6 +254,9 @@ function CartToast({ toast, onDismiss }) {
           <span className="cart-toast-name">{toast.name}</span>
           <span className="cart-toast-price">₹{toast.price}</span>
         </div>
+        {onView && (
+          <button type="button" className="cart-toast-view" onClick={onView}>View cart</button>
+        )}
         <button type="button" className="cart-toast-close" onClick={onDismiss} aria-label="Dismiss">✕</button>
       </div>
       <div className="cart-toast-progress" />
@@ -503,11 +527,22 @@ function BottomNav({ cartCount, wishlistCount, onCartClick, onWishlistClick }) {
   );
 }
 
+// AppShell is declared inside App and closes over its state. Rendering it as
+// <AppShell /> created a new component type on every App render, which
+// remounted every page (losing scroll, selected size, form input) each time
+// the cart or wishlist changed. ShellHost is a stable component that runs the
+// same render function, so React keeps the tree mounted.
+function ShellHost({ render }) {
+  return render();
+}
+
 function App() {
 
-const [loading,setLoading] = useState(true);
+const loading = false; // the forced 2s intro screen was removed (it delayed first paint)
 const [productsLoading,setProductsLoading]=useState(true);
-const [tshirts,setTshirts]=useState(()=>homeProducts.map(normalizeProduct));
+// Starts empty: the old placeholder products (fake names, ₹799 prices,
+// ratings) could show while loading or be added to the cart if the API failed.
+const [tshirts,setTshirts]=useState([]);
 const [cart,setCart]=useState(()=>getStoredArray(CART_STORAGE_KEY).map(normalizeStoredCartItem).filter(Boolean));
 const [wishlist, setWishlist] = useState(getStoredWishlist());
 const [isBogoOfferActive, setIsBogoOfferActive] = useState(false);
@@ -539,12 +574,11 @@ const resolveWishlistAnchorSelector = (productId) => {
 
 useBodyScrollLock(menuOpen, "mobile-menu-open");
 
-useEffect(()=>{
-const timer = setTimeout(()=>{
-setLoading(false);
-},2000);
-return ()=>clearTimeout(timer);
-},[]);
+useEffect(() => {
+  const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
+  const handle = idle(prefetchCommonRoutes);
+  return () => (window.cancelIdleCallback ? window.cancelIdleCallback(handle) : clearTimeout(handle));
+}, []);
 
 useEffect(() => {
   let isMounted = true;
@@ -878,6 +912,7 @@ const isWishlistPending = () => false;
 
 const AppShell = () => {
   const [checkoutStep, setCheckoutStep] = useState(2);
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [isMobileNavbarViewport, setIsMobileNavbarViewport] = useState(getIsMobileNavbarViewport);
 
   useEffect(() => {
@@ -900,10 +935,24 @@ const AppShell = () => {
   };
 const location = useLocation();
 const navigate = useNavigate();
-const showHomeTicker = location.pathname === "/";
+// The home page now has its own pausable <Marquee /> under the header, so the
+// header ticker is switched off to avoid two scrolling strips.
+const showHomeTicker = false;
 const overlayRoot = typeof document !== "undefined" ? document.body : null;
 
 useEffect(() => {
+  const root = document.documentElement;
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    root.classList.toggle("header-scrolled", window.scrollY > 24);
+  };
+  const onScroll = () => {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+  };
+  update();
+  window.addEventListener("scroll", onScroll, { passive: true });
+  return () => window.removeEventListener("scroll", onScroll);
 }, []);
 
 
@@ -920,13 +969,41 @@ setMenuOpen(false);
 navigate("/cart");
 };
 
+// Header cart icons open the drawer; on cart/checkout pages go straight to the page.
+const openCartDrawer = () => {
+setMegaOpen(false);
+setMenuOpen(false);
+if (location.pathname === "/cart" || location.pathname === "/checkout") {
+navigate("/cart");
+return;
+}
+setCartDrawerOpen(true);
+};
+
 return(
 
 <>
 <ScrollManager />
 <TopProgressBar />
 <ScrollUpButton />
-<CartToast toast={cartToast} onDismiss={() => { clearTimeout(cartToastTimer.current); setCartToast(null); setBadgePulse(false); }} />
+<a href="#main-content" className="skip-link">Skip to content</a>
+<CartToast
+  toast={cartToast}
+  onDismiss={() => { clearTimeout(cartToastTimer.current); setCartToast(null); setBadgePulse(false); }}
+  onView={() => { clearTimeout(cartToastTimer.current); setCartToast(null); setBadgePulse(false); openCartDrawer(); }}
+/>
+<CartDrawer
+  open={cartDrawerOpen}
+  onClose={() => setCartDrawerOpen(false)}
+  cart={cart}
+  subtotal={calculateTotal()}
+  itemsCount={cartItemsCount}
+  isBogoOfferActive={isBogoOfferActive}
+  onIncrease={(key) => updateCartQuantity(key, 1)}
+  onDecrease={(key) => updateCartQuantity(key, -1)}
+  onRemove={removeFromCart}
+/>
+<WhatsAppButton hidden={location.pathname.startsWith("/admin") || location.pathname === "/checkout"} />
 
 <div className="app">
 
@@ -957,7 +1034,7 @@ return(
       megaTriggerRef={megaTriggerRef}
       cartItemsCount={cartItemsCount}
       badgePulse={badgePulse}
-      openCartPage={openCartPage}
+      openCartPage={openCartDrawer}
       openSearchOverlay={openSearchOverlay}
       openWishlistPage={openWishlistPage}
     />
@@ -965,7 +1042,7 @@ return(
     <DesktopNavbar
       cartItemsCount={cartItemsCount}
       badgePulse={badgePulse}
-      openCartPage={openCartPage}
+      openCartPage={openCartDrawer}
       openSearchOverlay={openSearchOverlay}
       wishlistCount={wishlist.length}
       openWishlistPage={openWishlistPage}
@@ -992,7 +1069,10 @@ return(
 {/* ROUTES */}
 
 
-<main className="main">
+{/* Main + footer share one Suspense boundary: while a lazy page loads, the
+    footer stays hidden instead of showing and then being pushed down (CLS). */}
+<Suspense fallback={<main className="main" id="main-content" tabIndex={-1}><RouteFallback /></main>}>
+<main className="main" id="main-content" tabIndex={-1}>
   <Routes>
     <Route
       path="/"
@@ -1004,6 +1084,7 @@ return(
           toggleWishlist={toggleWishlist}
           isWishlistPending={isWishlistPending}
           isBogoOfferActive={isBogoOfferActive}
+          productsLoading={productsLoading}
         />
       }
     />
@@ -1141,6 +1222,10 @@ element={
 
   </main>
 
+  {/* FOOTER (site-wide; hidden in admin and checkout) */}
+  {!location.pathname.startsWith("/admin") && location.pathname !== "/checkout" && <Footer />}
+</Suspense>
+
   {/* MOBILE BOTTOM NAV */}
   <BottomNav
     cartCount={cartItemsCount}
@@ -1148,8 +1233,6 @@ element={
     onCartClick={openCartPage}
     onWishlistClick={openWishlistPage}
   />
-
-  {/* FOOTER */}
 
 
 </div>
@@ -1163,7 +1246,7 @@ element={
 return (
   <Router>
     <CheckoutProvider>
-      <AppShell />
+      <ShellHost render={AppShell} />
     </CheckoutProvider>
   </Router>
 );

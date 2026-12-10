@@ -511,3 +511,26 @@
     padding-left: 1rem;
   }
 }
+/* Phase 2: drop-alert links replace the non-working email form */
+.ft__nl-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 8px 8px 0;
+  padding: 0 18px;
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 999px;
+  font-size: 10px;
+  color: #ffffff;
+  text-decoration: none;
+}
+.ft__nl-link:hover { background: rgba(255,255,255,0.1); }
+
+/* Contrast (Phase 3): small grey text on black was below 4.5:1 */
+.ft__brand-kicker,
+.ft__nav-title,
+.ft__nl-text { color: rgba(255, 255, 255, 0.72) !important; }
+.ft__desc,
+.ft__copy,
+.ft__legal a { color: rgba(255, 255, 255, 0.7) !important; }

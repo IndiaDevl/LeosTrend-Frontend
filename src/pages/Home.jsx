@@ -4,23 +4,27 @@ import HeroSliderMobile from "../components/HeroSlider.mobile";
 import TrustStrip from "../components/TrustStrip";
 import CategoryItems from "../components/CategoryItems";
 import CategoryItemsMobile from "../components/CategoryItems.mobile";
-import OfferBanner from "../components/OfferBanner";
-import OfferBannerMobile from "../components/OfferBanner.mobile";
-import TrendingNow from "../components/TrendingNow";
-import TrendingNowMobileAutoSlider from "../components/TrendingNowMobileAutoSlider";
-import TrustTicker from "../components/TrustTicker";
-import BrandImpactStats from "../components/BrandImpactStats";
-import BrandImpactStatsMobile from "../components/BrandImpactStats.mobile";
-import CustomerReviews from "../components/CustomerReviews";
-import ReviewCarousel from "../components/ReviewCarousel";
 import ProductQuickViewModal from "../components/ProductQuickViewModal";
 import BogoOfferBanner from "../components/BogoOfferBanner";
 import BogoOfferPopup from "../components/BogoOfferPopup";
-import Footer from "../components/Footer";
+import {
+  Marquee,
+  ProductTabs,
+  SpiritualHighlight,
+  RealReviews,
+  InstagramStrip,
+  HomeFAQ,
+  StayInTouch,
+} from "../components/home/HomeSections";
 import "./Home.css";
 import "./Home.mobile.css";
 
 const MOBILE_BREAKPOINT = 640;
+
+// Removed from the home page in the Phase 2 refresh because their content was
+// not real: OfferBanner (₹999 → ₹499 offer), BrandImpactStats (made-up
+// numbers), CustomerReviews / ReviewCarousel (made-up reviews) and
+// TrustTicker (replaced by <Marquee />). The files are kept for reference.
 
 const getIsMobileViewport = () => {
   if (typeof window === "undefined") {
@@ -30,7 +34,7 @@ const getIsMobileViewport = () => {
   return window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT}px)`).matches;
 };
 
-function Home({ tshirts = [], addToCart, wishlist = [], toggleWishlist, isWishlistPending, isBogoOfferActive = false }) {
+function Home({ tshirts = [], addToCart, wishlist = [], toggleWishlist, isWishlistPending, isBogoOfferActive = false, productsLoading = false }) {
   const [quickProduct, setQuickProduct] = useState(null);
   const [isMobileViewport, setIsMobileViewport] = useState(getIsMobileViewport);
   const isWishlisted = (product) =>
@@ -54,38 +58,50 @@ function Home({ tshirts = [], addToCart, wishlist = [], toggleWishlist, isWishli
     };
   }, []);
 
+  // Image for the spiritual highlight: the newest sweatshirt, else any product.
+  const highlightImage =
+    (tshirts.find((p) => p.category === "sweatshirts") || tshirts[0])?.image || "";
+
   return (
     <div className="home-premium">
       <BogoOfferPopup />
+
+      {/* 1. Marquee */}
+      <Marquee />
+
+      {/* 2. Hero */}
       {isMobileViewport ? <HeroSliderMobile /> : <HeroSlider />}
       <BogoOfferBanner />
 
-      {/* TrustStrip is FULL WIDTH — outside the padded wrapper */}
+      {/* 3. Trust strip */}
       <TrustStrip />
 
-      {/* ── Shop by Category ── */}
-      <section id="shop-category-section" className="home-section-block home-section-category">
+      {/* 4. Categories */}
+      <section id="shop-category-section" className="home-section-block home-section-category" aria-labelledby="home-category-title">
         <div className="home-section-head text-center observe-reveal">
           <p className="home-section-kicker">Curated Collections</p>
-          <h2 className="home-section-title">Shop by Category</h2>
+          <h2 className="home-section-title" id="home-category-title">Shop by Category</h2>
         </div>
-          {isMobileViewport ? <CategoryItemsMobile /> : <CategoryItems />}
-          {isMobileViewport ? <OfferBannerMobile /> : <OfferBanner />}
+        {isMobileViewport ? <CategoryItemsMobile /> : <CategoryItems />}
       </section>
 
+      {/* 5. New Drops / Trending */}
+      <ProductTabs products={tshirts} loading={productsLoading} onQuickView={setQuickProduct} />
 
+      {/* 6. Spiritual highlight */}
+      <SpiritualHighlight image={highlightImage} />
 
-        {isMobileViewport ? (
-          <TrendingNowMobileAutoSlider products={tshirts} onQuickView={setQuickProduct} />
-        ) : (
-          <TrendingNow products={tshirts} onQuickView={setQuickProduct} />
-        )}
+      {/* 7. Real reviews (only from the reviews API) */}
+      <RealReviews products={tshirts} />
 
-      <TrustTicker />
+      {/* 8. Instagram (placeholder grid until the real handle is set) */}
+      <InstagramStrip products={tshirts} />
 
-        {isMobileViewport ? <BrandImpactStatsMobile /> : <BrandImpactStats />}
+      {/* 9. FAQ */}
+      <HomeFAQ />
 
-      {isMobileViewport ? <ReviewCarousel /> : <CustomerReviews />}
+      {/* 10. WhatsApp / Instagram drop alerts */}
+      <StayInTouch />
 
       <ProductQuickViewModal
         product={quickProduct}
@@ -96,7 +112,8 @@ function Home({ tshirts = [], addToCart, wishlist = [], toggleWishlist, isWishli
         onToggleWishlist={toggleWishlist}
         isBogoOfferActive={isBogoOfferActive}
       />
-        <Footer />
+
+      {/* 11. Footer: rendered site-wide by App.jsx */}
     </div>
   );
 }

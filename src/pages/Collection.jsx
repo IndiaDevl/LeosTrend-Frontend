@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { FaChevronDown, FaHeart, FaRegHeart } from "react-icons/fa";
 import ProductTilt from "../components/ProductTilt";
 import { getOptimizedImageUrl } from "../utils/api";
@@ -21,8 +21,23 @@ function Collection({
 
 const { category } = useParams();
 const navigate = useNavigate();
-const [sortBy, setSortBy] = useState("featured");
+const SORT_OPTIONS = ["featured", "newest", "price-asc", "price-desc", "discount"];
+const [searchParams, setSearchParams] = useSearchParams();
+const sortParam = searchParams.get("sort");
+const sortBy = SORT_OPTIONS.includes(sortParam) ? sortParam : "featured";
+// Sort lives in the URL (?sort=newest) so "New Drops" links and shared links work.
+const setSortBy = (value) => {
+  const next = new URLSearchParams(searchParams);
+  if (value === "featured") next.delete("sort");
+  else next.set("sort", value);
+  setSearchParams(next, { replace: true });
+};
 const [priceFilters, setPriceFilters] = useState([]);
+const [sizeFilters, setSizeFilters] = useState([]);
+const [inStockOnly, setInStockOnly] = useState(false);
+const toggleIn = (setter, value) => setter((prev) => prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]);
+const activeFilterCount = priceFilters.length + sizeFilters.length + (inStockOnly ? 1 : 0);
+const clearFilters = () => { setPriceFilters([]); setSizeFilters([]); setInStockOnly(false); };
 const [filtersPanelOpen, setFiltersPanelOpen] = useState(true);
 const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 const [priceFilterOpen, setPriceFilterOpen] = useState(false);
@@ -48,10 +63,24 @@ zip: "Raw Edge Sweatshirts"
 
 const categoryLabel = categoryLabels[activeCategory] || "Collection";
 
-const priceFilterLabels = {
-"500-1000": "Rs 500-Rs 1000",
-"1000-2000": "Rs 1000-Rs 2000",
-"2000+": "Rs 2000+"
+// Ranges chosen to match the current catalogue (₹300 items) and leave room above.
+const PRICE_RANGES = [
+{ value: "0-499", label: "Under ₹500", test: (price) => price < 500 },
+{ value: "500-999", label: "₹500 – ₹999", test: (price) => price >= 500 && price < 1000 },
+{ value: "1000+", label: "₹1000 and above", test: (price) => price >= 1000 },
+];
+const priceFilterLabels = Object.fromEntries(PRICE_RANGES.map((range) => [range.value, range.label]));
+const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "3XL"];
+const availableSizes = useMemo(() => {
+const all = new Set();
+tshirts.forEach((product) => (Array.isArray(product.sizes) ? product.sizes : []).forEach((size) => all.add(String(size).toUpperCase())));
+return [...all].sort((a, b) => (SIZE_ORDER.indexOf(a) + 1 || 99) - (SIZE_ORDER.indexOf(b) + 1 || 99));
+}, [tshirts]);
+const sizeInStock = (product, size) => {
+const stockMap = product.sizeStock || {};
+const key = Object.keys(stockMap).find((k) => k.toUpperCase() === size);
+if (key !== undefined) return Number(stockMap[key]) > 0;
+return typeof product.stock !== "number" || product.stock > 0;
 };
 
 const isWishlisted = (productId) => wishlist.some((item) => String(item.id) === String(productId));
@@ -83,36 +112,50 @@ aria-controls={`${panelIdPrefix}-price-filter-options`}
 
 {priceFilterOpen && (
 <div id={`${panelIdPrefix}-price-filter-options`} className="filter-options">
-<label>
+{PRICE_RANGES.map((range) => (
+<label key={range.value}>
 <input
 	type="checkbox"
-	checked={priceFilters.includes("500-1000")}
-	onChange={() => setPriceFilters(prev => prev.includes("500-1000") ? prev.filter(item => item !== "500-1000") : [...prev, "500-1000"])}
+	checked={priceFilters.includes(range.value)}
+	onChange={() => toggleIn(setPriceFilters, range.value)}
 	autoComplete="off"
 />
- Rs 500-Rs 1000
+ {range.label}
 </label>
-<label>
-<input
-	type="checkbox"
-	checked={priceFilters.includes("1000-2000")}
-	onChange={() => setPriceFilters(prev => prev.includes("1000-2000") ? prev.filter(item => item !== "1000-2000") : [...prev, "1000-2000"])}
-	autoComplete="off"
-/>
- Rs 1000-Rs 2000
-</label>
-<label>
-<input
-	type="checkbox"
-	checked={priceFilters.includes("2000+")}
-	onChange={() => setPriceFilters(prev => prev.includes("2000+") ? prev.filter(item => item !== "2000+") : [...prev, "2000+"])}
-	autoComplete="off"
-/>
- Rs 2000+
-</label>
+))}
 </div>
 )}
 </div>
+
+{availableSizes.length > 0 && (
+<fieldset className="filter-box filter-fieldset">
+<legend className="filter-legend">Size</legend>
+<div className="filter-size-list">
+{availableSizes.map((size) => (
+<button
+	key={size}
+	type="button"
+	className={`filter-size-chip${sizeFilters.includes(size) ? " active" : ""}`}
+	aria-pressed={sizeFilters.includes(size)}
+	onClick={() => toggleIn(setSizeFilters, size)}
+>
+{size}
+</button>
+))}
+</div>
+</fieldset>
+)}
+
+<label className="filter-box filter-switch">
+<input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly(e.target.checked)} />
+<span>In stock only</span>
+</label>
+
+{activeFilterCount > 0 && (
+<button type="button" className="filter-clear-btn" onClick={clearFilters}>
+Clear filters ({activeFilterCount})
+</button>
+)}
 </>
 );
 
@@ -126,15 +169,13 @@ const baseProducts = activeCategory === "all"
 const withFilters = baseProducts.filter((product) => {
 const price = Number(product.price || 0);
 const matchesPrice = priceFilters.length === 0
-? true
-: priceFilters.some((range) => {
-if (range === "500-1000") return price >= 500 && price <= 1000;
-if (range === "1000-2000") return price > 1000 && price <= 2000;
-if (range === "2000+") return price > 2000;
-return false;
-});
+|| PRICE_RANGES.some((range) => priceFilters.includes(range.value) && range.test(price));
+const productSizes = (Array.isArray(product.sizes) ? product.sizes : []).map((size) => String(size).toUpperCase());
+const matchesSize = sizeFilters.length === 0
+|| sizeFilters.some((size) => productSizes.includes(size) && (!inStockOnly || sizeInStock(product, size)));
+const matchesStock = !inStockOnly || typeof product.stock !== "number" || product.stock > 0;
 
-return matchesPrice;
+return matchesPrice && matchesSize && matchesStock;
 });
 
 if (sortBy === "price-asc") {
@@ -146,13 +187,18 @@ return [...withFilters].sort((a, b) => b.price - a.price);
 }
 
 if (sortBy === "discount") {
-return [...withFilters].sort(
- (a, b) => (b.mrp - b.price) / b.mrp - (a.mrp - a.price) / a.mrp
-);
+const discountOf = (p) => (Number(p.mrp) > Number(p.price) ? (p.mrp - p.price) / p.mrp : 0);
+return [...withFilters].sort((a, b) => discountOf(b) - discountOf(a));
+}
+
+if (sortBy === "newest") {
+const addedAt = (p) => Date.parse(p.createdAt || p.created_at || "") || 0;
+return [...withFilters].sort((a, b) => addedAt(b) - addedAt(a) || (Number(b.id) || 0) - (Number(a.id) || 0));
 }
 
 return withFilters;
-}, [activeCategory, sortBy, priceFilters, tshirts]);
+// eslint-disable-next-line react-hooks/exhaustive-deps
+}, [activeCategory, sortBy, priceFilters, sizeFilters, inStockOnly, tshirts]);
 
 return(
 
@@ -170,16 +216,23 @@ return(
 <p className="collection-subtitle">
 Premium pieces with elevated fabric, cleaner fits, and a modern streetwear finish.
 </p>
+{!productsLoading && (
+<p className="collection-count" aria-live="polite">
+{filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"}
+</p>
+)}
 </section>
 
 <div className="collection-top">
 
 <select
 className="sort-select"
+aria-label="Sort products"
 value={sortBy}
 onChange={(e) => setSortBy(e.target.value)}
 >
 <option value="featured">Featured</option>
+<option value="newest">Newest</option>
 <option value="price-asc">Price Low to High</option>
 <option value="price-desc">Price High to Low</option>
 <option value="discount">Discount</option>
@@ -194,7 +247,7 @@ aria-controls="mobile-collection-filters-panel"
 >
 <span className="mobile-filters-trigger-copy">
 <span className="mobile-filters-trigger-title">Filters</span>
-<span className="mobile-filters-trigger-summary">{categoryLabel}</span>
+<span className="mobile-filters-trigger-summary">{activeFilterCount > 0 ? `${activeFilterCount} active` : categoryLabel}</span>
 </span>
 <FaChevronDown className="mobile-filters-trigger-icon" aria-hidden="true" />
 </button>
@@ -253,14 +306,25 @@ aria-controls="collection-filters-panel"
 )}
 
 {!productsLoading && filteredProducts.length===0 && (
-<p className="cart-empty">No products found for selected filters.</p>
+<div className="collection-empty" role="status">
+<h2>Nothing matches yet</h2>
+<p>{activeFilterCount > 0 ? "No products match these filters. Try removing one." : `There are no ${categoryLabel.toLowerCase()} pieces in stock right now. New drops land often.`}</p>
+<div className="collection-empty-actions">
+{activeFilterCount > 0 && (
+<button type="button" className="add-cart-btn" onClick={clearFilters}>Clear filters</button>
+)}
+<Link className="collection-empty-link" to="/collection/all">Browse all products</Link>
+</div>
+</div>
 )}
 
 {filteredProducts.map(product=>{
 
-const discount = Math.round(
-(1 - product.price / (product.mrp || product.price || 1)) * 100
-);
+// Only show a discount when a real MRP above the selling price exists.
+const hasDiscount = Number(product.mrp) > Number(product.price);
+const discount = hasDiscount
+? Math.round((1 - Number(product.price) / Number(product.mrp)) * 100)
+: 0;
 
 return(
 
@@ -278,9 +342,11 @@ onClick={(event) => {
 
 <div className="collection-image">
 
+{hasDiscount && (
 <span className="discount-badge">
 {discount}% OFF
 </span>
+)}
 
 {typeof product.stock === "number" && product.stock <= 0 && (
 <span className="stock-badge">Out of Stock</span>
@@ -307,14 +373,14 @@ onClick={async (event) => {
 	});
 }}
 disabled={isWishlistLoading?.(product)}
-aria-label="Toggle wishlist"
+aria-label={isWishlisted(product.id) ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
 aria-pressed={isWishlisted(product.id)}
 >
 {isWishlisted(product.id) ? <FaHeart/> : <FaRegHeart/>}
 </button>
 
 <div className="collection-image-link">
-<img src={getOptimizedImageUrl(product.image, { width: 760, height: 950 })} alt={product.name} loading="lazy" decoding="async"/>
+<img src={getOptimizedImageUrl(product.image, { width: 600, height: 750, dpr: 1 })} srcSet={[360, 600, 900].map((w) => `${getOptimizedImageUrl(product.image, { width: w, height: Math.round(w * 1.25), dpr: 1 })} ${w}w`).join(", ")} sizes="(min-width: 1024px) 25vw, 50vw" alt={product.name} loading="lazy" decoding="async" width="760" height="950"/>
 </div>
 
 </div>
@@ -325,9 +391,9 @@ aria-pressed={isWishlisted(product.id)}
 {product.brand}
 </div>
 
-<span className="product-name">
+<Link className="product-name" to={`/product/${encodeURIComponent(product.id)}`}>
 {product.name}
-</span>
+</Link>
 
 <div className="price-row">
 
@@ -335,9 +401,11 @@ aria-pressed={isWishlisted(product.id)}
 ₹{product.price}
 </span>
 
+{hasDiscount && (
 <span className="mrp">
 ₹{product.mrp}
 </span>
+)}
 
 </div>
 

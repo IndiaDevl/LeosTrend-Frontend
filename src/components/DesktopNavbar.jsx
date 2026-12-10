@@ -1,13 +1,19 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { FaShoppingCart, FaHeart } from "react-icons/fa";
-import { FiSearch } from "react-icons/fi";
+import React from "react";
+import { Link, NavLink } from "react-router-dom";
+import { FiSearch, FiHeart, FiShoppingBag, FiUser } from "react-icons/fi";
+import Logo from "./Logo";
 
-const NAVBAR_LOGO_VIDEO_SOURCES = [
-  "/videos/leostrend-logo.mp4",
-  "/videos/leostrend-logo.mp4.mp4",
-  "/videos/leostrend-intro.mp4",
+// Centre navigation. "New Drops" shows everything sorted newest-first.
+const NAV_LINKS = [
+  { to: "/collection/all", label: "Shop", end: true },
+  { to: "/collection/all?sort=newest", label: "New Drops" },
+  { to: "/collection/oversized", label: "Oversized" },
+  { to: "/collection/graphic", label: "Graphic" },
+  { to: "/collection/sweatshirts", label: "Sweatshirts" },
+  { to: "/about", label: "Our Story" },
 ];
+
+const formatCount = (count) => (count > 99 ? "99+" : String(count));
 
 export default function DesktopNavbar({
   cartItemsCount,
@@ -17,132 +23,54 @@ export default function DesktopNavbar({
   wishlistCount,
   openWishlistPage,
 }) {
-  const [logoSourceIndex, setLogoSourceIndex] = useState(0);
-  const [logoReady, setLogoReady] = useState(false);
-  const [collectionOpen, setCollectionOpen] = useState(false);
-  const closeTimer = useRef(null);
-  const location = useLocation();
-  const showWishlist = location.pathname !== "/";
-  const logoSource = NAVBAR_LOGO_VIDEO_SOURCES[logoSourceIndex] ?? NAVBAR_LOGO_VIDEO_SOURCES[0];
-
-  useEffect(() => {
-    setLogoReady(false);
-  }, [logoSourceIndex]);
-
-  const handleMenuEnter = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    setCollectionOpen(true);
-  };
-
-  const handleMenuLeave = () => {
-    closeTimer.current = setTimeout(() => setCollectionOpen(false), 180);
-  };
-
-  const handleLogoError = () => {
-    setLogoReady(false);
-    setLogoSourceIndex((currentIndex) => {
-      if (currentIndex >= NAVBAR_LOGO_VIDEO_SOURCES.length - 1) return currentIndex;
-      return currentIndex + 1;
-    });
-  };
-
   return (
-    <div className="desktop-navbar">
-      {/* LEFT — Nav Links */}
-      <nav className="desktop-nav-links">
-        <Link to="/">Home</Link>
-
-        {/* Collection with hover dropdown */}
-        <div
-          className="desktop-collection-wrap"
-          onMouseEnter={handleMenuEnter}
-          onMouseLeave={handleMenuLeave}
-        >
-          <Link to="/collection/all" className="desktop-collection-trigger">
-            Collection
-          </Link>
-          {collectionOpen && (
-            <div className="desktop-mega-menu" onMouseEnter={handleMenuEnter} onMouseLeave={handleMenuLeave}>
-              <div className="desktop-mega-col">
-                <h4>T-Shirts</h4>
-                <Link to="/collection/oversized" onClick={() => setCollectionOpen(false)}>Oversized</Link>
-                <Link to="/collection/street" onClick={() => setCollectionOpen(false)}>Streetwear</Link>
-                <Link to="/collection/graphic" onClick={() => setCollectionOpen(false)}>Graphic</Link>
-              </div>
-              <div className="desktop-mega-col">
-                <h4>Sweatshirts</h4>
-                <Link to="/collection/sweatshirts" onClick={() => setCollectionOpen(false)}>Crew Sweatshirts</Link>
-                <Link to="/collection/zip" onClick={() => setCollectionOpen(false)}>Zip Sweatshirts</Link>
-              </div>
-              <div className="desktop-mega-col">
-                <h4>Hoodies</h4>
-                <Link to="/collection/hoodies" onClick={() => setCollectionOpen(false)}>Premium Hoodies</Link>
-                <Link to="/collection/minimal" onClick={() => setCollectionOpen(false)}>Minimal Hoodies</Link>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <Link to="/contact">Contact</Link>
-        <Link to="/about">About</Link>
-        <Link to="/orders">Orders</Link>
-      </nav>
-
-      {/* CENTER — Logo */}
+    <div className="desktop-navbar site-container">
       <Link to="/" className="desktop-brand" aria-label="LeosTrend home">
-        <span className="navbar-logo-container desktop-logo-container">
-          <span className={`navbar-logo-fallback${logoReady ? " is-hidden" : ""}`} aria-hidden="true">
-            LEOSTREND
-          </span>
-          <video
-            className={`navbar-logo-video${logoReady ? " is-ready" : ""}`}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            onLoadedData={() => setLogoReady(true)}
-            onError={handleLogoError}
-          >
-            <source src={logoSource} type="video/mp4" />
-          </video>
-        </span>
+        <Logo height={20} />
       </Link>
 
-      {/* RIGHT — Actions */}
+      <nav className="desktop-nav-links" aria-label="Main">
+        {NAV_LINKS.map((link) => (
+          <NavLink
+            key={link.label}
+            to={link.to}
+            end={link.end}
+            className={({ isActive }) => (isActive && !link.to.includes("?") ? "is-active" : undefined)}
+          >
+            {link.label}
+          </NavLink>
+        ))}
+      </nav>
+
       <div className="desktop-nav-right">
+        <button type="button" className="nav-icon-btn" aria-label="Search products" onClick={openSearchOverlay}>
+          <FiSearch aria-hidden="true" />
+        </button>
+
         <button
           type="button"
-          className="desktop-search-btn"
-          aria-label="Search"
-          onClick={openSearchOverlay}
+          className="nav-icon-btn"
+          onClick={openWishlistPage}
+          aria-label={`Wishlist, ${wishlistCount} item${wishlistCount === 1 ? "" : "s"}`}
         >
-          <FiSearch className="desktop-search-icon" />
+          <FiHeart aria-hidden="true" />
+          {wishlistCount > 0 && <span className="nav-count">{formatCount(wishlistCount)}</span>}
         </button>
-        {showWishlist && (
-          <button
-            className="desktop-wishlist-btn"
-            onClick={openWishlistPage}
-            aria-label="Open wishlist"
-          >
-            <FaHeart />
-            {wishlistCount > 0 && (
-              <span className="cart-count">{wishlistCount}</span>
-            )}
-          </button>
-        )}
-        {showWishlist && (
-          <button
-            className="cart-btn"
-            onClick={openCartPage}
-            aria-label="Open cart"
-          >
-            <FaShoppingCart />
-            <span className={`cart-count${badgePulse ? " badge-pulse" : ""}`}>
-              {cartItemsCount}
-            </span>
-          </button>
-        )}
+
+        {/* No customer accounts yet: "Account" shows the customer's orders. */}
+        <Link to="/orders" className="nav-icon-btn" aria-label="My orders">
+          <FiUser aria-hidden="true" />
+        </Link>
+
+        <button
+          type="button"
+          className="nav-icon-btn nav-cart-btn"
+          onClick={openCartPage}
+          aria-label={`Cart, ${cartItemsCount} item${cartItemsCount === 1 ? "" : "s"}`}
+        >
+          <FiShoppingBag aria-hidden="true" />
+          <span className={`nav-count${badgePulse ? " badge-pulse" : ""}`}>{formatCount(cartItemsCount)}</span>
+        </button>
       </div>
     </div>
   );
