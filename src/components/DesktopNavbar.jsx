@@ -5,11 +5,10 @@ import Logo from "./Logo";
 
 // Centre navigation. "New Drops" shows everything sorted newest-first.
 const NAV_LINKS = [
-  { to: "/collection/all", label: "Shop", end: true },
-  { to: "/collection/all?sort=newest", label: "New Drops" },
-  { to: "/collection/oversized", label: "Oversized" },
-  { to: "/collection/graphic", label: "Graphic" },
-  { to: "/collection/sweatshirts", label: "Sweatshirts" },
+  { to: "/collections/all", label: "Shop", end: true },
+  { to: "/collections/all?sort=newest", label: "New Drops" },
+  { to: "/collections/oversized-t-shirts", label: "Oversized" },
+  { to: "/collections/sweatshirts", label: "Sweatshirts" },
   { to: "/about", label: "Our Story" },
 ];
 

@@ -34,9 +34,9 @@ onMouseLeave={()=>setOpen(false)}
 
 <h4>T-Shirts</h4>
 
-<Link to="/collection/oversized">Oversized</Link>
+<Link to="/collections/oversized-t-shirts">Oversized</Link>
 
-<Link to="/collection/graphic">Graphic</Link>
+<Link to="/collections/oversized-t-shirts">Graphic</Link>
 
 </div>
 
@@ -44,11 +44,11 @@ onMouseLeave={()=>setOpen(false)}
 
 <h4>Outerwear</h4>
 
-<Link to="/collection/hoodies">Hoodies</Link>
+<Link to="/collections/hoodies">Hoodies</Link>
 
-<Link to="/collection/sweatshirts">Sweatshirts</Link>
+<Link to="/collections/sweatshirts">Sweatshirts</Link>
 
-<Link to="/collection/zip">Zip Jackets</Link>
+<Link to="/collections/raw-edge-sweatshirts">Zip Jackets</Link>
 
 </div>
 

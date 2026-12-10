@@ -4,6 +4,7 @@ import "./TrendingNow.mobile.css";
 import { buildTrendingGroups } from "../utils/trendingNow";
 import { getOptimizedImageUrl } from "../utils/api";
 import { navigateToPageStart } from "../utils/navigation";
+import { productPath } from "../seo/content";
 
 const AUTO_ADVANCE_DELAY = 3600;
 const AUTO_RESUME_DELAY = 1800;
@@ -225,11 +226,11 @@ function TrendingNowMobileCarouselRow({ group, groupIndex, navigate, getImageUrl
 									className={`trending-now-card trending-now-mobile-card${isActiveCard ? " is-active" : ""}`}
 									role="button"
 									tabIndex={0}
-									onClick={() => navigateToPageStart(navigate, `/product/${encodeURIComponent(product.id)}`)}
+									onClick={() => navigateToPageStart(navigate, productPath(product))}
 									onKeyDown={(event) => {
 										if (event.key === "Enter" || event.key === " ") {
 											event.preventDefault();
-											navigateToPageStart(navigate, `/product/${encodeURIComponent(product.id)}`);
+											navigateToPageStart(navigate, productPath(product));
 										}
 									}}
 								>

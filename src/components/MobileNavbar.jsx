@@ -34,17 +34,17 @@ export default function MobileNavbar({
 
   const categories = [
     { group:"T-Shirts",    items:[
-      { to:"/collection/oversized", label:"Oversized"  },
-      { to:"/collection/street",    label:"Streetwear" },
-      { to:"/collection/graphic",   label:"Graphic"    },
+      { to:"/collections/oversized-t-shirts", label:"Oversized"  },
+      { to:"/collections/oversized-t-shirts",    label:"Streetwear" },
+      { to:"/collections/oversized-t-shirts",   label:"Graphic"    },
     ]},
     { group:"Sweatshirts", items:[
-      { to:"/collection/sweatshirts", label:"Crew" },
-      { to:"/collection/zip",         label:"Zip"  },
+      { to:"/collections/sweatshirts", label:"Crew" },
+      { to:"/collections/raw-edge-sweatshirts",         label:"Zip"  },
     ]},
     { group:"Hoodies",     items:[
-      { to:"/collection/hoodies", label:"Premium" },
-      { to:"/collection/minimal", label:"Minimal" },
+      { to:"/collections/hoodies", label:"Premium" },
+      { to:"/collections/hoodies", label:"Minimal" },
     ]},
   ];
 

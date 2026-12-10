@@ -4,6 +4,7 @@ import axios from "axios";
 import { getOptimizedImageUrl, getProductReviewsApiUrl } from "../../utils/api";
 import { buildWhatsAppLink, INSTAGRAM_URL, WHATSAPP_NUMBER } from "../../config/site";
 import "./HomeSections.css";
+import { HOME_FAQ, productPath } from "../../seo/content";
 
 /* ------------------------------------------------------------------ */
 /* Marquee: pausable, pauses on hover/focus, static for reduced motion */
@@ -97,8 +98,8 @@ export function ProductTabs({ products = [], loading = false, onQuickView }) {
   }, [products]);
 
   const tabs = [
-    { key: "new", label: "New Drops", items: newDrops, href: "/collection/all?sort=newest" },
-    ...(trending.length > 0 ? [{ key: "trending", label: "Trending", items: trending, href: "/collection/all" }] : []),
+    { key: "new", label: "New Drops", items: newDrops, href: "/collections/all?sort=newest" },
+    ...(trending.length > 0 ? [{ key: "trending", label: "Trending", items: trending, href: "/collections/all" }] : []),
   ];
   const [active, setActive] = useState("new");
   const current = tabs.find((tab) => tab.key === active) || tabs[0];
@@ -153,7 +154,7 @@ export function ProductTabs({ products = [], loading = false, onQuickView }) {
           ))
           : current.items.map((product) => (
             <li key={product.id} className="hs-card">
-              <Link to={`/product/${encodeURIComponent(product.id)}`} className="hs-card-link">
+              <Link to={productPath(product)} className="hs-card-link">
                 <span className="hs-card-media">
                   <img
                     src={getOptimizedImageUrl(product.image, { width: 480, height: 600 })}
@@ -210,7 +211,7 @@ export function SpiritualHighlight({ image }) {
             spiritual motifs on clean black and white streetwear, cut oversized for everyday wear.
           </p>
           <div className="hs-actions">
-            <Link className="hs-btn hs-btn-light" to="/collection/all">Shop the collection</Link>
+            <Link className="hs-btn hs-btn-light" to="/collections/all">Shop the collection</Link>
             <Link className="hs-btn hs-btn-outline-light" to="/about">Read our story</Link>
           </div>
         </div>
@@ -281,7 +282,7 @@ export function RealReviews({ products = [] }) {
                   {review.customerName}
                   {review.isVerifiedBuyer && <span className="hs-review-badge">Verified buyer</span>}
                   <span> · on </span>
-                  <Link to={`/product/${encodeURIComponent(review.productId)}`}>{review.productName}</Link>
+                  <Link to={productPath({ id: review.productId, name: review.productName })}>{review.productName}</Link>
                 </p>
               </li>
             );
@@ -305,7 +306,7 @@ export function InstagramStrip({ products = [] }) {
         {children}
       </a>
     ) : (
-      <Link to={`/product/${encodeURIComponent(product.id)}`} className="hs-insta-tile" aria-label={product.name}>
+      <Link to={productPath(product)} className="hs-insta-tile" aria-label={product.name}>
         {children}
       </Link>
     );
@@ -343,32 +344,7 @@ export function InstagramStrip({ products = [] }) {
 /* ------------------------------------------------------------------ */
 /* FAQ: answers match the policies on the product, cart and Terms pages */
 /* ------------------------------------------------------------------ */
-export const HOME_FAQ = [
-  {
-    q: "How much is shipping?",
-    a: "Shipping is free when you order 1 item. For 2 or more items there is a flat ₹50 delivery charge. You see the final total before you pay.",
-  },
-  {
-    q: "When will my order be dispatched?",
-    a: "We dispatch orders within 24–48 hours. Delivery time after that depends on your PIN code.",
-  },
-  {
-    q: "Can I return or exchange a product?",
-    a: "All sales are final. If your order arrives damaged or defective, contact us and we will replace it.",
-  },
-  {
-    q: "How do I pay?",
-    a: "Checkout is handled securely by Razorpay. You can pay with UPI, debit or credit card, or a wallet.",
-  },
-  {
-    q: "How do the oversized tees fit?",
-    a: "They are cut roomy on purpose, with dropped shoulders and a relaxed body. Check the size guide on each product page. For a closer fit, choose one size down.",
-  },
-  {
-    q: "How can I check my order?",
-    a: "Open the Orders page and enter the order code from your confirmation (it looks like LT-12345678) to see its status.",
-  },
-];
+export { HOME_FAQ };
 
 export function HomeFAQ() {
   return (

@@ -5,6 +5,7 @@ import "./TrendingNow.css";
 import { buildTrendingGroups } from "../utils/trendingNow";
 import { getOptimizedImageUrl } from "../utils/api";
 import { navigateToPageStart } from "../utils/navigation";
+import { productPath } from "../seo/content";
 
 
 function TrendingNow({ products = [], gridRefs }) {
@@ -81,7 +82,7 @@ function TrendingNow({ products = [], gridRefs }) {
 
                   // Card click handler
                   const handleCardClick = () => {
-                    navigateToPageStart(navigate, `/product/${encodeURIComponent(product.id)}`);
+                    navigateToPageStart(navigate, productPath(product));
                   };
 
                   return (

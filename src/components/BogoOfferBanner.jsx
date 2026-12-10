@@ -101,7 +101,7 @@ export default function BogoOfferBanner() {
         )}
 
         <div className="bogo-banner-actions">
-          <Link to="/collection" className="bogo-banner-cta">Shop Now</Link>
+          <Link to="/collections/all" className="bogo-banner-cta">Shop Now</Link>
         </div>
       </div>
 

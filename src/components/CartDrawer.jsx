@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import Dialog from "./ui/Dialog";
 import { getOptimizedImageUrl } from "../utils/api";
 import "./CartDrawer.css";
+import { productPath } from "../seo/content";
 
 /**
  * Slide-in cart. Reads the same cart state and helpers as the /cart page,
@@ -52,7 +53,7 @@ export default function CartDrawer({
         <div className="cd-empty">
           <p className="cd-empty-title">Your cart is empty</p>
           <p className="cd-empty-text">Oversized tees and sweatshirts are waiting.</p>
-          <Link to="/collection/all" className="cd-btn cd-btn-primary" onClick={onClose}>
+          <Link to="/collections/all" className="cd-btn cd-btn-primary" onClick={onClose}>
             Shop all
           </Link>
         </div>
@@ -61,7 +62,7 @@ export default function CartDrawer({
           {cart.map((item) => (
             <li key={item.cartKey} className="cd-item">
               <Link
-                to={`/product/${encodeURIComponent(item.id)}`}
+                to={productPath(item)}
                 className="cd-thumb"
                 onClick={onClose}
                 tabIndex={-1}
@@ -77,7 +78,7 @@ export default function CartDrawer({
                 />
               </Link>
               <div className="cd-info">
-                <Link to={`/product/${encodeURIComponent(item.id)}`} className="cd-name" onClick={onClose}>
+                <Link to={productPath(item)} className="cd-name" onClick={onClose}>
                   {item.name}
                 </Link>
                 <span className="cd-meta">Size {item.size} · ₹{item.price}</span>

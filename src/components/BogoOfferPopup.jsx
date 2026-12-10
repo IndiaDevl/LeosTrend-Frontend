@@ -117,7 +117,7 @@ export default function BogoOfferPopup() {
         )}
 
         <div className="bogo-popup-actions">
-          <Link to="/collection" className="bogo-popup-cta" onClick={handleClose}>
+          <Link to="/collections/all" className="bogo-popup-cta" onClick={handleClose}>
             Shop Now
           </Link>
           <button className="bogo-popup-skip" onClick={handleClose}>

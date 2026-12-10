@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 import { FaShareAlt } from "react-icons/fa";
 import { scrollToPageStart } from "../utils/navigation";
 import "./Wishlist.css";
+import { productPath } from "../seo/content";
 
 
 function Wishlist({ wishlist = [], toggleWishlist, addToCart }) {
   const handleShareProduct = async (item) => {
-    const productUrl = `${window.location.origin}/product/${encodeURIComponent(item.id)}`;
+    const productUrl = `${window.location.origin}${productPath(item)}`;
 
     try {
       if (navigator.share) {
@@ -49,7 +50,7 @@ function Wishlist({ wishlist = [], toggleWishlist, addToCart }) {
         <div className="wishlist-empty-state">
           <p className="wishlist-empty">Your wishlist is empty.</p>
           <p className="wishlist-empty-sub">Save pieces you love and come back to them anytime.</p>
-          <Link to="/collection/oversized" className="wishlist-shop-btn">
+          <Link to="/collections/oversized-t-shirts" className="wishlist-shop-btn">
             Explore Collection
           </Link>
         </div>
@@ -58,7 +59,7 @@ function Wishlist({ wishlist = [], toggleWishlist, addToCart }) {
           {wishlist.map((item, index) => (
             <article key={item.id} className="wishlist-row" style={{ animationDelay: `${index * 0.06}s` }}>
               <Link
-                to={`/product/${encodeURIComponent(item.id)}`}
+                to={productPath(item)}
                 className="wishlist-image-wrap"
                 onClick={scrollToPageStart}
               >
@@ -68,7 +69,7 @@ function Wishlist({ wishlist = [], toggleWishlist, addToCart }) {
               <div className="wishlist-details">
                 <p className="wishlist-brand">{item.brand || "LeosTrend"}</p>
                 <Link
-                  to={`/product/${encodeURIComponent(item.id)}`}
+                  to={productPath(item)}
                   className="wishlist-name-link"
                   onClick={scrollToPageStart}
                 >

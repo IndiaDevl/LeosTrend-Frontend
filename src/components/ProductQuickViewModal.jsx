@@ -6,6 +6,7 @@ import useBodyScrollLock from "../utils/useBodyScrollLock";
 import { getOptimizedImageUrl } from "../utils/api";
 import { scrollToPageStart } from "../utils/navigation";
 import "./ProductQuickViewModal.css";
+import { productPath } from "../seo/content";
 
 function ProductQuickViewModal({ product, onClose, onAddToCart, isWishlisted = false, isWishlistLoading = false, onToggleWishlist, isBogoOfferActive = false }) {
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
@@ -78,7 +79,7 @@ function ProductQuickViewModal({ product, onClose, onAddToCart, isWishlisted = f
     getOptimizedImageUrl(src, kind === "thumb" ? { width: 180, height: 180 } : { width: 1200, height: 1400 });
 
   const handleShareProduct = async () => {
-    const productUrl = `${window.location.origin}/product/${encodeURIComponent(product.id)}`;
+    const productUrl = `${window.location.origin}${productPath(product)}`;
 
     try {
       if (navigator.share) {
@@ -333,7 +334,7 @@ function ProductQuickViewModal({ product, onClose, onAddToCart, isWishlisted = f
               </button>
 
               <Link
-                to={`/product/${encodeURIComponent(product.id)}`}
+                to={productPath(product)}
                 className="qv-secondary-btn"
                 onClick={() => {
                   scrollToPageStart();

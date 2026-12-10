@@ -27,7 +27,7 @@ function Cart({ cart, removeFromCart, updateCartQuantity, calculateTotal }) {
         <div className="cart-empty-state">
           <h2>Your cart is empty</h2>
           <p>Add something from the collection to get started.</p>
-          <Link to="/collection">Shop Now</Link>
+          <Link to="/collections/all">Shop Now</Link>
         </div>
       ) : (
         <div className="cart-container">

@@ -967,3 +967,22 @@
 .collection-empty-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 .collection-empty-actions .add-cart-btn { width: auto; padding-inline: 24px; }
 .collection-empty-link { font-weight: 700; color: var(--c-ink, #0a0a0a); text-underline-offset: 3px; }
+
+.collection-search-note {
+  margin: 10px 0 0;
+  font-size: 0.95rem;
+  color: #333;
+}
+
+.collection-search-clear {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: #0a0a0a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

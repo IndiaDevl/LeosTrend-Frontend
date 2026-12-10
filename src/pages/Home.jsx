@@ -16,8 +16,13 @@ import {
   HomeFAQ,
   StayInTouch,
 } from "../components/home/HomeSections";
+import Seo from "../seo/Seo";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE } from "../seo/content";
+import { faqLd, organizationLd, websiteLd } from "../seo/schema";
 import "./Home.css";
 import "./Home.mobile.css";
+
+const HOME_JSON_LD = [organizationLd(), websiteLd(), faqLd()];
 
 const MOBILE_BREAKPOINT = 640;
 
@@ -64,6 +69,12 @@ function Home({ tshirts = [], addToCart, wishlist = [], toggleWishlist, isWishli
 
   return (
     <div className="home-premium">
+      <Seo
+        title={DEFAULT_TITLE}
+        description={DEFAULT_DESCRIPTION}
+        path="/"
+        jsonLd={HOME_JSON_LD}
+      />
       <BogoOfferPopup />
 
       {/* 1. Marquee */}

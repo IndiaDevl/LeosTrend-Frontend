@@ -4,6 +4,7 @@ import "./ProductCard.mobile.css";
 import { FaEye, FaHeart, FaRegHeart, FaShareAlt, FaShoppingCart } from "react-icons/fa";
 import ProductTilt from "./ProductTilt";
 import { getOptimizedImageUrl } from "../utils/api";
+import { productPath } from "../seo/content";
 
 const PLACEHOLDER_IMAGE = "https://via.placeholder.com/400x500?text=No+Image";
 
@@ -49,7 +50,7 @@ function ProductCard({
   );
 
   const handleShareProduct = async () => {
-    const productUrl = `${window.location.origin}/product/${encodeURIComponent(product.id)}`;
+    const productUrl = `${window.location.origin}${productPath(product)}`;
     const shareData = {
       title: `${product.name} | LeosTrend`,
       text: `Check out ${product.name} on LeosTrend.`,

@@ -4,10 +4,10 @@ import { buildWhatsAppLink, INSTAGRAM_URL, WHATSAPP_NUMBER } from "../config/sit
 import "./Footer.css";
 
 const storeLinks = [
-  { label: "Shop all", to: "/collection/all" },
-  { label: "New drops", to: "/collection/all?sort=newest" },
-  { label: "Oversized tees", to: "/collection/oversized" },
-  { label: "Sweatshirts", to: "/collection/sweatshirts" },
+  { label: "Shop all", to: "/collections/all" },
+  { label: "New drops", to: "/collections/all?sort=newest" },
+  { label: "Oversized tees", to: "/collections/oversized-t-shirts" },
+  { label: "Sweatshirts", to: "/collections/sweatshirts" },
   { label: "Our story", to: "/about" },
 ];
 
@@ -89,7 +89,7 @@ function Footer() {
               )}
             </div>
           ) : (
-            <Link className="ft__nl-btn ft__nl-link" to="/collection/all?sort=newest">See the latest drop</Link>
+            <Link className="ft__nl-btn ft__nl-link" to="/collections/all?sort=newest">See the latest drop</Link>
           )}
         </div>
 

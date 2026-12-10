@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Dialog from "../components/ui/Dialog";
 import { WHATSAPP_NUMBER, buildWhatsAppLink } from "../config/site";
 import { FaHeart, FaRegHeart, FaShareAlt } from "react-icons/fa";
@@ -13,6 +13,10 @@ import {
   normalizeProduct,
 } from "../utils/api";
 import "./ProductDetails.css";
+import { collectionByCategory, collectionPath, productKeyFromParam, productMatchesKey, productPath } from "../seo/content";
+import { breadcrumbLd, productLd, productSeo } from "../seo/schema";
+import Seo from "../seo/Seo";
+import NotFound from "./NotFound";
 
 const DEFAULT_SIZE_CHART = {
   XS: 36,
@@ -65,15 +69,24 @@ function ProductDetails({
   productsLoading = false,
   isBogoOfferActive = false,
 }) {
-const { id } = useParams();
-const decodedId = decodeURIComponent(id || "");
+// /products/<name-slug>-<short id> (or an old full id). routeKey is the id part.
+const { slug } = useParams();
+const routeKey = productKeyFromParam(slug);
+const location = useLocation();
+const navigate = useNavigate();
 
 const summaryProduct = useMemo(
-() => tshirts.find((item) => String(item.id) === decodedId),
-[decodedId, tshirts]
+() => tshirts.find((item) => productMatchesKey(item, routeKey)) || null,
+[routeKey, tshirts]
 );
 const [product, setProduct] = useState(summaryProduct || null);
-const [detailLoading, setDetailLoading] = useState(false);
+// Start "loading" when there is no summary yet, so "not found" never flashes
+// before the detail request has had a chance to answer.
+const [detailLoading, setDetailLoading] = useState(!summaryProduct);
+// Full product id: from the list, or from the detail response for a short key.
+const decodedId = String(summaryProduct?.id || (productMatchesKey(product, routeKey) ? product.id : "") || "");
+// What to ask the API for: the full id when known, otherwise the short key.
+const lookupId = String(summaryProduct?.id || routeKey || "");
 
 const [quantity, setQuantity] = useState(1);
 const [selectedSize, setSelectedSize] = useState("M");
@@ -144,7 +157,16 @@ useBodyScrollLock(lightboxOpen, "product-lightbox-open");
 
 useEffect(() => {
   if (window.scrollY > 1) window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-}, [decodedId]);
+}, [routeKey]);
+
+// Old or mistyped slug (/product/<id>, renamed product): move to the canonical URL.
+useEffect(() => {
+  if (!product || !productMatchesKey(product, routeKey)) return;
+  const canonical = productPath(product);
+  if (location.pathname !== canonical) {
+    navigate(`${canonical}${location.search}`, { replace: true });
+  }
+}, [product, routeKey, location.pathname, location.search, navigate]);
 
 useEffect(() => {
   setProduct(summaryProduct || null);
@@ -154,12 +176,15 @@ useEffect(() => {
   let isMounted = true;
 
   const loadProductDetails = async ({ forceFresh = false } = {}) => {
-    if (!decodedId) return;
+    if (!lookupId) {
+      setDetailLoading(false);
+      return;
+    }
 
     setDetailLoading(true);
 
     try {
-      const response = await axios.get(getProductDetailApiUrl(decodedId), {
+      const response = await axios.get(getProductDetailApiUrl(lookupId), {
         params: forceFresh ? { _ts: Date.now() } : undefined,
       });
       if (isMounted && response?.data) {
@@ -187,7 +212,7 @@ useEffect(() => {
     window.removeEventListener(PRODUCTS_UPDATED_EVENT, handleProductsUpdated);
     isMounted = false;
   };
-}, [decodedId, summaryProduct]);
+}, [lookupId, summaryProduct]);
 
 const loadReviews = async (page = 1) => {
   if (!decodedId) {
@@ -327,18 +352,12 @@ return (
 </section>
 );
 }
-return (
-<section className="product-details-page">
-<div className="container details-shell">
-<div className="product-details-empty">
-<h2>Product not found</h2>
-<p>This item is unavailable or was removed.</p>
-<Link className="view-btn" to="/">Back to Home</Link>
-</div>
-</div>
-</section>
-);
+return <NotFound title="Product not found" message="This item is unavailable or was removed. Have a look at what's in stock now." />;
 }
+
+const seoMeta = productSeo(product);
+const productUrl = productPath(product);
+const productCollection = collectionByCategory(product.category);
 
 const increaseQty = () => setQuantity((prev) => Math.min(prev + 1, maxQuantity));
 const decreaseQty = () => setQuantity((prev) => Math.max(1, prev - 1));
@@ -550,6 +569,21 @@ y: Math.max(0, Math.min(100, y)),
 return(
 
 <section className="product-details-page">
+<Seo
+title={seoMeta.title}
+description={seoMeta.description}
+path={productUrl}
+image={product.imageUrl || product.image}
+type="product"
+jsonLd={[
+productLd(product),
+breadcrumbLd([
+{ name: "Home", path: "/" },
+...(productCollection ? [{ name: productCollection.label, path: collectionPath(product.category) }] : []),
+{ name: product.name, path: productUrl },
+]),
+]}
+/>
 
 <div className="details-atmosphere" />
 
@@ -558,7 +592,7 @@ return(
 <nav className="details-breadcrumb">
 <Link to="/">Home</Link>
 <span>/</span>
-<Link to={`/collection/${product.category}`}>{product.category}</Link>
+<Link to={collectionPath(product.category)}>{productCollection?.label || product.category}</Link>
 <span>/</span>
 <span className="active">{product.name}</span>
 </nav>
@@ -843,7 +877,7 @@ disabled={outOfStock}
 
 </button>
 
-<Link to={`/collection/${product.category}`} className="view-btn details-back-link">
+<Link to={collectionPath(product.category)} className="view-btn details-back-link">
 Back to {product.category}
 </Link>
 
@@ -1037,7 +1071,7 @@ Back to {product.category}
   <ul className="related-products-grid">
     {relatedProducts.map((item) => (
       <li key={item.id} className="related-card">
-        <Link to={`/product/${encodeURIComponent(item.id)}`} className="related-card-link">
+        <Link to={productPath(item)} className="related-card-link">
           <span className="related-card-media">
             <img
               src={getOptimizedImageUrl(item.image, { width: 480, height: 600 })}

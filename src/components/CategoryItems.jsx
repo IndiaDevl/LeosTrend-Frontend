@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { getOptimizedImageUrl } from "../utils/api";
 import "./CategoryItems.css";
+import { collectionPath } from "../seo/content";
 
 const categoryItems = [
   {
@@ -63,7 +64,7 @@ function CategoryItems() {
         {categoryItems.map((category) => (
           <Link
             key={category.key}
-            to={`/collection/${category.key}`}
+            to={collectionPath(category.key)}
             className="category-card"
             aria-label={`Shop ${category.title}`}
           >

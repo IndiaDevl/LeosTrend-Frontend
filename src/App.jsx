@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BrowserRouter as Router, Routes, Route, Link, NavLink, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Link, NavLink, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { FaShoppingCart, FaHeart, FaHome, FaTshirt, FaBoxOpen, FaInfoCircle, FaPhoneAlt, FaChevronRight, FaChevronDown, FaSearch } from "react-icons/fa";
 import { FiSearch, FiHome, FiShoppingBag, FiPackage, FiHeart, FiShoppingCart } from "react-icons/fi";
 import axios from "axios";
@@ -19,6 +19,37 @@ const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
 const Orders = lazy(() => import("./pages/Orders"));
 const OrderDetails = lazy(() => import("./pages/OrderDetails"));
 const ProductDetails = lazy(() => import("./pages/ProductDetails"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+import { STATIC_PAGES, collectionPath, privatePageFor, productPath } from "./seo/content";
+import Seo from "./seo/Seo";
+
+// Head tags for pages that don't set their own (home, collections, products
+// and 404 do). Private pages get noindex.
+function PageSeo() {
+  const { pathname } = useLocation();
+  const staticPage = STATIC_PAGES[pathname.replace(/\/+$/, "")];
+  if (staticPage) {
+    return <Seo title={staticPage.title} description={staticPage.description} path={pathname.replace(/\/+$/, "")} />;
+  }
+  const privatePage = privatePageFor(pathname);
+  if (privatePage) {
+    return <Seo title={privatePage.title} path={pathname} noindex />;
+  }
+  return null;
+}
+
+// Old URLs (/collection/<key>, /product/<id>) → new SEO URLs. The server sends
+// a 301 for these on a full page load; this covers links inside the app.
+function LegacyCollectionRedirect() {
+  const { category = "" } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`${collectionPath(category)}${search}`} replace />;
+}
+
+function LegacyProductRedirect() {
+  const { id = "" } = useParams();
+  return <Navigate to={`/products/${encodeURIComponent(id)}`} replace />;
+}
 import { scrollToPageStart } from "./utils/navigation";
 import DesktopNavbar from "./components/DesktopNavbar";
 import MobileNavbar from "./components/MobileNavbar";
@@ -364,7 +395,7 @@ function SearchOverlay({
                   {matchingProducts.map((product) => (
                     <Link
                       key={product.id}
-                      to={`/product/${encodeURIComponent(product.id)}`}
+                      to={productPath(product)}
                       className="search-result-card"
                       onClick={() => {
                         scrollToPageStart();
@@ -389,7 +420,7 @@ function SearchOverlay({
                     {quickCategories.map((category) => (
                       <Link
                         key={category}
-                        to={`/collection/${category}`}
+                        to={collectionPath(category)}
                         className="search-chip"
                         onClick={onClose}
                       >
@@ -409,7 +440,7 @@ function SearchOverlay({
                     {quickCategories.map((category) => (
                       <Link
                         key={category}
-                        to={`/collection/${category}`}
+                        to={collectionPath(category)}
                         className="search-chip"
                         onClick={onClose}
                       >
@@ -455,7 +486,7 @@ function SearchOverlay({
                 {spotlightProducts.map((product) => (
                   <Link
                     key={product.id}
-                    to={`/product/${encodeURIComponent(product.id)}`}
+                    to={productPath(product)}
                     className="search-result-card"
                     onClick={() => {
                       scrollToPageStart();
@@ -497,7 +528,7 @@ function BottomNav({ cartCount, wishlistCount, onCartClick, onWishlistClick }) {
         <span className="bnav-label">Home</span>
       </NavLink>
 
-      <NavLink to="/collection/oversized" className={() => `bnav-item${isActive("/collection") ? " bnav-active" : ""}`} aria-label="Shop" onPointerDown={ripple}>
+      <NavLink to="/collections/all" className={() => `bnav-item${isActive("/collections") ? " bnav-active" : ""}`} aria-label="Shop" onPointerDown={ripple}>
         <span className="bnav-icon"><FiShoppingBag /></span>
         <span className="bnav-label">Shop</span>
       </NavLink>
@@ -993,6 +1024,7 @@ return(
 
 <>
 <ScrollManager />
+<PageSeo />
 <TopProgressBar />
 <ScrollUpButton />
 <a href="#main-content" className="skip-link">Skip to content</a>
@@ -1100,8 +1132,11 @@ return(
       }
     />
 
+<Route path="/collection" element={<Navigate to="/collections/all" replace />} />
+<Route path="/collection/:category" element={<LegacyCollectionRedirect />} />
+<Route path="/collections" element={<Navigate to="/collections/all" replace />} />
 <Route
-path="/collection/:category"
+path="/collections/:collection"
 element={
 <Collection
 tshirts={tshirts}
@@ -1114,8 +1149,9 @@ productsLoading={productsLoading}
 }
 />
 
+<Route path="/product/:id" element={<LegacyProductRedirect />} />
 <Route
-path="/product/:id"
+path="/products/:slug"
 element={
 <ProductDetails
 tshirts={tshirts}
@@ -1227,7 +1263,7 @@ element={
 }
 />
 
-<Route path="*" element={<Navigate to="/" replace />} />
+<Route path="*" element={<NotFound />} />
 
     </Routes>
   </div>

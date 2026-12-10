@@ -5,6 +5,10 @@ import ProductTilt from "../components/ProductTilt";
 import { getOptimizedImageUrl } from "../utils/api";
 import { navigateToPageStart } from "../utils/navigation";
 import "./Collection.css";
+import { collectionFromParam, productPath } from "../seo/content";
+import { breadcrumbLd, itemListLd } from "../seo/schema";
+import Seo from "../seo/Seo";
+import NotFound from "./NotFound";
 
 const isInteractiveTarget = (target) => {
 	return Boolean(target?.closest("button, a, input, select, textarea, label, [data-prevent-card-nav='true']"));
@@ -19,7 +23,8 @@ function Collection({
 	productsLoading = false,
 }) {
 
-const { category } = useParams();
+const { collection: collectionParam } = useParams();
+const collectionEntry = collectionFromParam(collectionParam);
 const navigate = useNavigate();
 const SORT_OPTIONS = ["featured", "newest", "price-asc", "price-desc", "discount"];
 const [searchParams, setSearchParams] = useSearchParams();
@@ -42,16 +47,15 @@ const [filtersPanelOpen, setFiltersPanelOpen] = useState(true);
 const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 const [priceFilterOpen, setPriceFilterOpen] = useState(false);
 
-const categoryAliases = {
-street: "oversized",
-graphic: "oversized",
-minimal: "hoodies",
-collection: "all",
-"raw-edge-sweatshirts": "zip"
+// /collections/<slug> → internal category (see src/seo/content.js).
+const activeCategory = collectionEntry?.category || "all";
+// ?q= search (also the target of the WebSite SearchAction in the home JSON-LD).
+const searchQuery = (searchParams.get("q") || "").trim();
+const clearSearch = () => {
+  const next = new URLSearchParams(searchParams);
+  next.delete("q");
+  setSearchParams(next, { replace: true });
 };
-
-const normalizedRouteCategory = String(category || "").trim().toLowerCase();
-const activeCategory = categoryAliases[normalizedRouteCategory] || normalizedRouteCategory || "all";
 
 const categoryLabels = {
 all: "All",
@@ -162,9 +166,16 @@ Clear filters ({activeFilterCount})
 /* CATEGORY FILTER */
 
 const filteredProducts = useMemo(() => {
-const baseProducts = activeCategory === "all"
+const categoryProducts = activeCategory === "all"
 ? tshirts
 : tshirts.filter((p) => String(p.category || "").trim().toLowerCase() === activeCategory);
+const terms = searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+const baseProducts = terms.length === 0
+? categoryProducts
+: categoryProducts.filter((p) => {
+  const haystack = `${p.name || ""} ${p.category || ""} ${(p.colors || []).join(" ")}`.toLowerCase();
+  return terms.every((term) => haystack.includes(term));
+});
 
 const withFilters = baseProducts.filter((product) => {
 const price = Number(product.price || 0);
@@ -198,11 +209,33 @@ return [...withFilters].sort((a, b) => addedAt(b) - addedAt(a) || (Number(b.id) 
 
 return withFilters;
 // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [activeCategory, sortBy, priceFilters, sizeFilters, inStockOnly, tshirts]);
+}, [activeCategory, searchQuery, sortBy, priceFilters, sizeFilters, inStockOnly, tshirts]);
+
+const seoProducts = useMemo(
+() => (activeCategory === "all" ? tshirts : tshirts.filter((p) => String(p.category || "").trim().toLowerCase() === activeCategory)),
+[activeCategory, tshirts]
+);
+
+if (!collectionEntry) {
+return <NotFound title="Collection not found" message="We couldn't find that collection. Browse everything we have instead." />;
+}
+
+const collectionUrl = `/collections/${collectionEntry.slug}`;
 
 return(
 
 <div className="collection-page">
+<Seo
+title={searchQuery ? `Search results for “${searchQuery}” | LeosTrend` : collectionEntry.title}
+description={collectionEntry.description}
+path={collectionUrl}
+image={seoProducts[0]?.imageUrl || seoProducts[0]?.image}
+noindex={Boolean(searchQuery)}
+jsonLd={[
+breadcrumbLd([{ name: "Home", path: "/" }, { name: collectionEntry.label, path: collectionUrl }]),
+...(seoProducts.length > 0 ? [itemListLd(seoProducts)] : []),
+]}
+/>
 
 <div className="container collection-shell">
 
@@ -210,12 +243,18 @@ return(
 <p className="collection-kicker">Curated Drop</p>
 
 <h1 className="collection-title">
-{categoryLabel} Collection
+{collectionEntry.label}
 </h1>
 
 <p className="collection-subtitle">
-Premium pieces with elevated fabric, cleaner fits, and a modern streetwear finish.
+{collectionEntry.intro}
 </p>
+{searchQuery && (
+<p className="collection-search-note">
+Results for “{searchQuery}”{" "}
+<button type="button" className="collection-search-clear" onClick={clearSearch}>Clear search</button>
+</p>
+)}
 {!productsLoading && (
 <p className="collection-count" aria-live="polite">
 {filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"}
@@ -308,12 +347,12 @@ aria-controls="collection-filters-panel"
 {!productsLoading && filteredProducts.length===0 && (
 <div className="collection-empty" role="status">
 <h2>Nothing matches yet</h2>
-<p>{activeFilterCount > 0 ? "No products match these filters. Try removing one." : `There are no ${categoryLabel.toLowerCase()} pieces in stock right now. New drops land often.`}</p>
+<p>{searchQuery ? `Nothing matches “${searchQuery}”. Try a shorter word, or browse everything.` : activeFilterCount > 0 ? "No products match these filters. Try removing one." : `There are no ${categoryLabel.toLowerCase()} pieces in stock right now. New drops land often.`}</p>
 <div className="collection-empty-actions">
 {activeFilterCount > 0 && (
 <button type="button" className="add-cart-btn" onClick={clearFilters}>Clear filters</button>
 )}
-<Link className="collection-empty-link" to="/collection/all">Browse all products</Link>
+<Link className="collection-empty-link" to="/collections/all">Browse all products</Link>
 </div>
 </div>
 )}
@@ -336,7 +375,7 @@ data-wishlist-anchor-id={product.id}
 style={{cursor:"pointer"}}
 onClick={(event) => {
 	if (isInteractiveTarget(event.target)) return;
-	navigateToPageStart(navigate, `/product/${encodeURIComponent(product.id)}`);
+	navigateToPageStart(navigate, productPath(product));
 }}
 >
 
@@ -391,7 +430,7 @@ aria-pressed={isWishlisted(product.id)}
 {product.brand}
 </div>
 
-<Link className="product-name" to={`/product/${encodeURIComponent(product.id)}`}>
+<Link className="product-name" to={productPath(product)}>
 {product.name}
 </Link>
 
