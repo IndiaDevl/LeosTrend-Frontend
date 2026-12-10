@@ -154,7 +154,7 @@ export const STATIC_PAGES = {
   "/contact": {
     title: "Contact LeosTrend – Orders, Sizing & Support",
     description:
-      "Need help with sizing, an order or a damaged item? Contact the LeosTrend team by email or phone.",
+      "Need help with sizing, an order or a damaged item? Contact the LeosTrend team on WhatsApp, by email or by phone.",
     h1: "Contact LeosTrend",
     text: "Need help with sizing, orders or custom requests? Reach out and our team will get back to you.",
   },

@@ -1,11 +1,38 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaEnvelope, FaPhone, FaMapMarkerAlt, FaClock, FaPaperPlane } from "react-icons/fa";
+import { FaEnvelope, FaPhone, FaMapMarkerAlt, FaClock, FaPaperPlane, FaWhatsapp, FaInstagram } from "react-icons/fa";
+import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, INSTAGRAM_URL, WHATSAPP_NUMBER, buildWhatsAppLink } from "../config/site";
 import "./Contact.css";
 
 function Contact(){
 
 const navigate=useNavigate();
+const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+const [formError, setFormError] = useState("");
+const update = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }));
+
+// The form has no mail backend: it opens WhatsApp with the message filled in
+// (or the email app if WhatsApp isn't configured). The customer taps Send.
+const handleSubmit = (event) => {
+  event.preventDefault();
+  if (!form.name.trim() || !form.message.trim()) {
+    setFormError("Please add your name and a message.");
+    return;
+  }
+  setFormError("");
+  const text = [
+    `Hi LeosTrend, this is ${form.name.trim()}.`,
+    form.subject.trim() ? `Subject: ${form.subject.trim()}` : "",
+    "",
+    form.message.trim(),
+    form.email.trim() ? `\nEmail: ${form.email.trim()}` : "",
+  ].filter((line, index) => line !== "" || index === 2).join("\n");
+  if (WHATSAPP_NUMBER) {
+    window.open(buildWhatsAppLink(text), "_blank", "noopener,noreferrer");
+  } else {
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(form.subject.trim() || "Website enquiry")}&body=${encodeURIComponent(text)}`;
+  }
+};
 
 return(
 
@@ -43,7 +70,7 @@ Need help with sizing, orders, or custom requests? Reach out and our team will r
 
 <div className="contact-card-text">
 <h3>Email</h3>
-<p>lt@leostrend.com</p>
+<p><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
 </div>
 
 </article>
@@ -56,10 +83,34 @@ Need help with sizing, orders, or custom requests? Reach out and our team will r
 
 <div className="contact-card-text">
 <h3>Phone</h3>
-<p>+91 6366844738</p>
+<p><a href={`tel:${CONTACT_PHONE_TEL}`}>{CONTACT_PHONE_DISPLAY}</a></p>
 </div>
 
 </article>
+
+{WHATSAPP_NUMBER && (
+<article className="contact-card">
+<div className="contact-icon-wrap">
+<FaWhatsapp/>
+</div>
+<div className="contact-card-text">
+<h3>WhatsApp</h3>
+<p><a href={buildWhatsAppLink()} target="_blank" rel="noopener noreferrer">Chat with us on WhatsApp</a></p>
+</div>
+</article>
+)}
+
+{INSTAGRAM_URL && (
+<article className="contact-card">
+<div className="contact-icon-wrap">
+<FaInstagram/>
+</div>
+<div className="contact-card-text">
+<h3>Instagram</h3>
+<p><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">@leostrend_official</a></p>
+</div>
+</article>
+)}
 
 <article className="contact-card">
 
@@ -92,36 +143,38 @@ Need help with sizing, orders, or custom requests? Reach out and our team will r
 
 <div className="contact-form-head">
 <h2>Send Message</h2>
-<p>Tell us what you need and we will get back within 24 hours.</p>
+<p>Tell us what you need. Sending opens WhatsApp with your message ready to go.</p>
 </div>
 
-<form className="contact-form" onSubmit={e => { e.preventDefault(); }}>
+<form className="contact-form" onSubmit={handleSubmit} noValidate>
 
 <div className="input-row">
 <div className="input-group">
-<label>Your Name</label>
-<input type="text" placeholder="Enter your full name"/>
+<label htmlFor="contact-name">Your Name</label>
+<input id="contact-name" type="text" placeholder="Enter your full name" value={form.name} onChange={update("name")} autoComplete="name" required/>
 </div>
 
 <div className="input-group">
-<label>Email Address</label>
-<input type="email" placeholder="name@email.com"/>
+<label htmlFor="contact-email">Email Address</label>
+<input id="contact-email" type="email" placeholder="name@email.com" value={form.email} onChange={update("email")} autoComplete="email"/>
 </div>
 </div>
 
 <div className="input-group">
-<label>Subject</label>
-<input type="text" placeholder="Order issue, product question, collaboration"/>
+<label htmlFor="contact-subject">Subject</label>
+<input id="contact-subject" type="text" placeholder="Order issue, product question, collaboration" value={form.subject} onChange={update("subject")}/>
 </div>
 
 <div className="input-group">
-<label>Message</label>
-<textarea placeholder="Write your message"></textarea>
+<label htmlFor="contact-message">Message</label>
+<textarea id="contact-message" placeholder="Write your message" value={form.message} onChange={update("message")} required></textarea>
 </div>
 
-<button className="contact-submit-btn">
-<FaPaperPlane/>
-Send Message
+{formError && <p className="contact-form-error" role="alert">{formError}</p>}
+
+<button type="submit" className="contact-submit-btn">
+{WHATSAPP_NUMBER ? <FaWhatsapp aria-hidden="true"/> : <FaPaperPlane aria-hidden="true"/>}
+{WHATSAPP_NUMBER ? "Send on WhatsApp" : "Send Message"}
 </button>
 
 </form>

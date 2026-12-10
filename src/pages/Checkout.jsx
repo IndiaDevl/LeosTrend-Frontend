@@ -4,6 +4,7 @@ import axios from "axios";
 import { API_BASE_URL, ORDERS_API_URL, notifyProductsUpdated } from "../utils/api";
 import { useNavigate } from "react-router-dom";
 import { useCheckout } from "../context/CheckoutContext";
+import { trackBeginCheckout } from "../utils/analytics";
 import "./Checkout.css";
 
 const STATES = [
@@ -111,6 +112,12 @@ function Checkout({ cart = [], calculateTotal = () => 0, onOrderSuccess = () => 
       setStep(3);
     }
   }
+  // Analytics: checkout started (once per visit to this page).
+  useEffect(() => {
+    trackBeginCheckout(cart, discountedSubtotal + shippingFee);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     document.querySelectorAll('.input-grid input').forEach(input => {
       input.addEventListener('input', () => clearError(input));
@@ -253,6 +260,17 @@ function Checkout({ cart = [], calculateTotal = () => 0, onOrderSuccess = () => 
               state: {
                 orderId: res.data.orderId,
                 orderNumber: res.data.orderNumber,
+                // Display only: lets the success page offer "Send order
+                // details on WhatsApp" and report the purchase to analytics.
+                summary: {
+                  items: orderPayload.items.map(({ id, name, price, quantity, size, color }) => ({ id, name, price, quantity, size, color })),
+                  total: orderPayload.total,
+                  shipping: shippingFee,
+                  customer: orderPayload.customer,
+                  phone: orderPayload.phone,
+                  address: orderPayload.shippingAddress,
+                  paymentId: response.razorpay_payment_id,
+                },
               },
             });
             return;

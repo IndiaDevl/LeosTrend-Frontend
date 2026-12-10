@@ -91,6 +91,7 @@ import TopProgressBar from "./components/TopProgressBar";
 import Layout from "./layout/Layout";
 import useBodyScrollLock from "./utils/useBodyScrollLock";
 import { startScrollReveal } from "./utils/scrollReveal";
+import { initAnalytics, trackAddToCart, trackContact, trackPageView } from "./utils/analytics";
 
 import "./styles/fonts.css";
 import "./App.css";
@@ -790,6 +791,7 @@ return <Loader/>
 /* ADD TO CART */
 
 const addToCart=(product,size="",quantity=1)=>{
+trackAddToCart(product, size || product?.sizes?.[0] || "", quantity);
 // Show toast
 clearTimeout(cartToastTimer.current);
 setCartToast({ name: product.name, image: product.image, price: product.price });
@@ -976,6 +978,26 @@ if (firstPathRef.current === null) firstPathRef.current = location.pathname;
 else if (location.pathname !== firstPathRef.current) hasNavigatedRef.current = true;
 
 useEffect(() => startScrollReveal(document.getElementById("root") || document.body), []);
+
+// Analytics (GA4 / Meta Pixel, only when their IDs are set): load lazily,
+// report each page view, and count WhatsApp / Instagram taps site-wide.
+useEffect(() => {
+  initAnalytics();
+  const onClick = (event) => {
+    const link = event.target.closest?.("a[href]");
+    if (!link) return;
+    if (/wa\.me|whatsapp\.com/i.test(link.href)) trackContact("whatsapp");
+    else if (/instagram\.com/i.test(link.href)) trackContact("instagram");
+  };
+  document.addEventListener("click", onClick, true);
+  return () => document.removeEventListener("click", onClick, true);
+}, []);
+
+useEffect(() => {
+  // Small delay so the page's <title> (set by its Seo component) is current.
+  const timer = setTimeout(() => trackPageView(location.pathname + location.search), 400);
+  return () => clearTimeout(timer);
+}, [location.pathname, location.search]);
 const navigate = useNavigate();
 // The home page now has its own pausable <Marquee /> under the header, so the
 // header ticker is switched off to avoid two scrolling strips.

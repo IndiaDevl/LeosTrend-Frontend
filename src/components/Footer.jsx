@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { buildWhatsAppLink, INSTAGRAM_URL, WHATSAPP_NUMBER } from "../config/site";
+import { buildWhatsAppLink, CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, INSTAGRAM_URL, WHATSAPP_NUMBER } from "../config/site";
 import "./Footer.css";
 
 const storeLinks = [
@@ -43,8 +43,8 @@ function Footer() {
             cleaner silhouettes, and a refined streetwear point of view.
           </p>
           <div className="ft__contact">
-            <a href="tel:+918121234560">+91 81212 34560</a>
-            <a href="mailto:lt@leotrend.com">lt@leotrend.com</a>
+            <a href={`tel:${CONTACT_PHONE_TEL}`}>{CONTACT_PHONE_DISPLAY}</a>
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
           </div>
         </div>
 

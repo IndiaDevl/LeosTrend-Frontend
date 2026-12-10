@@ -16,6 +16,7 @@ import "./ProductDetails.css";
 import { collectionByCategory, collectionPath, productKeyFromParam, productMatchesKey, productPath } from "../seo/content";
 import { breadcrumbLd, productLd, productSeo } from "../seo/schema";
 import Seo from "../seo/Seo";
+import { trackViewItem } from "../utils/analytics";
 import NotFound from "./NotFound";
 
 const DEFAULT_SIZE_CHART = {
@@ -171,6 +172,13 @@ useEffect(() => {
 useEffect(() => {
   setProduct(summaryProduct || null);
 }, [summaryProduct]);
+
+// Analytics: one view_item per product page.
+const viewedProductId = product && productMatchesKey(product, routeKey) ? String(product.id) : "";
+useEffect(() => {
+  if (viewedProductId) trackViewItem(product);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [viewedProductId]);
 
 useEffect(() => {
   let isMounted = true;

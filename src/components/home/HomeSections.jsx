@@ -295,7 +295,7 @@ export function RealReviews({ products = [] }) {
 
 /* ------------------------------------------------------------------ */
 /* Instagram: placeholder grid built from catalogue photos.            */
-/* TODO(owner): set VITE_INSTAGRAM_URL; swap for real posts if wanted.  */
+/* Tiles link to the Instagram profile (src/config/site.js).          */
 /* ------------------------------------------------------------------ */
 export function InstagramStrip({ products = [] }) {
   const tiles = useMemo(() => uniqueByName(products).slice(0, 6), [products]);
