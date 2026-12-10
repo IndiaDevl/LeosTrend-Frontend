@@ -104,16 +104,25 @@ const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
 const [showStickyBar, setShowStickyBar] = useState(false);
 const addBtnRef = useRef(null);
 
-// Sticky mobile add-to-cart: visible only while the main button is off screen.
+// Sticky mobile add-to-cart: visible once the main button has scrolled above
+// the viewport. A scroll check (not IntersectionObserver) so a fast fling or a
+// jump that skips past the button still shows the bar.
 useEffect(() => {
-  const target = addBtnRef.current;
-  if (!target || typeof IntersectionObserver === "undefined") return undefined;
-  const observer = new IntersectionObserver(
-    ([entry]) => setShowStickyBar(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-    { threshold: 0 }
-  );
-  observer.observe(target);
-  return () => observer.disconnect();
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const target = addBtnRef.current;
+    setShowStickyBar(Boolean(target) && target.getBoundingClientRect().bottom < 0);
+  };
+  const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+  update();
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  return () => {
+    window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("resize", onScroll);
+    if (frame) cancelAnimationFrame(frame);
+  };
 }, [product]);
 
 // Related products: same category first, one card per design name.

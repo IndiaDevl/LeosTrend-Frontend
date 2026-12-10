@@ -57,6 +57,7 @@ import ScrollUpButton from "./components/ScrollUpButton";
 import TopProgressBar from "./components/TopProgressBar";
 import Layout from "./layout/Layout";
 import useBodyScrollLock from "./utils/useBodyScrollLock";
+import { startScrollReveal } from "./utils/scrollReveal";
 
 import "./styles/fonts.css";
 import "./App.css";
@@ -912,6 +913,8 @@ const isWishlistPending = () => false;
 
 const AppShell = () => {
   const [checkoutStep, setCheckoutStep] = useState(2);
+  const hasNavigatedRef = useRef(false);
+  const firstPathRef = useRef(null);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [isMobileNavbarViewport, setIsMobileNavbarViewport] = useState(getIsMobileNavbarViewport);
 
@@ -934,6 +937,12 @@ const AppShell = () => {
     setCheckoutStep(2);
   };
 const location = useLocation();
+// Page fade runs only after the first client-side navigation, so the first
+// paint (and the Largest Contentful Paint) is never delayed by it.
+if (firstPathRef.current === null) firstPathRef.current = location.pathname;
+else if (location.pathname !== firstPathRef.current) hasNavigatedRef.current = true;
+
+useEffect(() => startScrollReveal(document.getElementById("root") || document.body), []);
 const navigate = useNavigate();
 // The home page now has its own pausable <Marquee /> under the header, so the
 // header ticker is switched off to avoid two scrolling strips.
@@ -1073,6 +1082,8 @@ return(
     footer stays hidden instead of showing and then being pushed down (CLS). */}
 <Suspense fallback={<main className="main" id="main-content" tabIndex={-1}><RouteFallback /></main>}>
 <main className="main" id="main-content" tabIndex={-1}>
+  {/* Keyed by path so each new page fades in; skipped on the first load. */}
+  <div key={location.pathname} className={hasNavigatedRef.current ? "page-fade" : undefined}>
   <Routes>
     <Route
       path="/"
@@ -1219,6 +1230,7 @@ element={
 <Route path="*" element={<Navigate to="/" replace />} />
 
     </Routes>
+  </div>
 
   </main>
 
