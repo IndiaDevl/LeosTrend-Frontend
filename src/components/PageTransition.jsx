@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 /**
  * PageTransition
@@ -9,13 +9,14 @@ import { motion } from "framer-motion";
  * every time the route changes.
  */
 function PageTransition({ pageKey, children }) {
+  const reduce = useReducedMotion();
   return (
     <motion.div
       key={pageKey}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.2,
+        duration: reduce ? 0.15 : 0.28,
         ease: "easeOut",
       }}
       style={{ width: "100%" }}

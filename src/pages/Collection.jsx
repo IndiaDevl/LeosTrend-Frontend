@@ -9,6 +9,8 @@ import { collectionFromParam, productPath } from "../seo/content";
 import { breadcrumbLd, faqLd, itemListLd } from "../seo/schema";
 import Seo from "../seo/Seo";
 import NotFound from "./NotFound";
+import ProductBadges from "../components/ProductBadges";
+import { getNewProductIds, isSoldOut, soldOutLast } from "../utils/productStatus";
 
 const isInteractiveTarget = (target) => {
 	return Boolean(target?.closest("button, a, input, select, textarea, label, [data-prevent-card-nav='true']"));
@@ -165,7 +167,7 @@ Clear filters ({activeFilterCount})
 
 /* CATEGORY FILTER */
 
-const filteredProducts = useMemo(() => {
+const sortedProducts = useMemo(() => {
 const categoryProducts = activeCategory === "all"
 ? tshirts
 : tshirts.filter((p) => String(p.category || "").trim().toLowerCase() === activeCategory);
@@ -210,6 +212,10 @@ return [...withFilters].sort((a, b) => addedAt(b) - addedAt(a) || (Number(b.id) 
 return withFilters;
 // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [activeCategory, searchQuery, sortBy, priceFilters, sizeFilters, inStockOnly, tshirts]);
+
+// Sold-out products always go to the end; NEW is worked out from the whole catalogue.
+const filteredProducts = useMemo(() => soldOutLast(sortedProducts), [sortedProducts]);
+const newIds = useMemo(() => getNewProductIds(tshirts), [tshirts]);
 
 const seoProducts = useMemo(
 () => (activeCategory === "all" ? tshirts : tshirts.filter((p) => String(p.category || "").trim().toLowerCase() === activeCategory)),
@@ -385,17 +391,9 @@ onClick={(event) => {
 }}
 >
 
-<div className="collection-image">
+<div className={`collection-image${isSoldOut(product) ? " is-sold-out" : ""}`}>
 
-{hasDiscount && (
-<span className="discount-badge">
-{discount}% OFF
-</span>
-)}
-
-{typeof product.stock === "number" && product.stock <= 0 && (
-<span className="stock-badge">Out of Stock</span>
-)}
+<ProductBadges product={product} isNew={newIds.has(String(product.id))} discount={hasDiscount ? discount : 0} />
 
 <button
 type="button"
@@ -454,9 +452,11 @@ aria-pressed={isWishlisted(product.id)}
 
 </div>
 
+{product.rating && product.rating !== "New" && (
 <div className="rating">
 {product.rating}
 </div>
+)}
 
 <button
 type="button"
@@ -465,7 +465,7 @@ data-prevent-card-nav="true"
 onClick={(e) => { e.stopPropagation(); addToCart(product); }}
 disabled={typeof product.stock === "number" && product.stock <= 0}
 >
-{typeof product.stock === "number" && product.stock <= 0 ? "Out of Stock" : "Add to Cart"}
+{isSoldOut(product) ? "Sold Out" : "Add to Cart"}
 </button>
 
 </div>

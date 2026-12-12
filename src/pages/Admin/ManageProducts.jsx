@@ -233,7 +233,8 @@ function ManageProducts() {
     try {
       setLoading(true);
       const response = await axios.get(PRODUCTS_API_URL, {
-        params: { view: "full" },
+        // _ts skips the browser cache so stock changes show at once.
+        params: { view: "full", _ts: Date.now() },
       });
       setProducts(response.data.map(normalizeProduct));
       setError("");
@@ -248,8 +249,81 @@ function ManageProducts() {
     loadProducts();
   }, []);
 
+  // ---- Quick stock actions (Sold out / Restock) ----
+  const [restockId, setRestockId] = useState("");
+  const [restockValues, setRestockValues] = useState({});
+  const [stockBusyId, setStockBusyId] = useState("");
+  const [stockNotice, setStockNotice] = useState("");
+
+  const productSizeList = (product) => {
+    const sizes = (Array.isArray(product.sizes) ? product.sizes : [])
+      .map((size) => String(size).trim().toUpperCase())
+      .filter(Boolean);
+    return sizes.length ? sizes : Object.keys(product.sizeStock || {});
+  };
+
+  const saveQuickStock = async (product, sizeStockMap, successText) => {
+    const sizes = productSizeList(product);
+    const cleaned = sizes.reduce((accumulator, size) => {
+      const qty = Math.max(0, Math.trunc(Number(sizeStockMap[size]) || 0));
+      accumulator[size] = qty;
+      return accumulator;
+    }, {});
+    const total = sumSizeStockValue(cleaned);
+
+    try {
+      setStockBusyId(product._id);
+      setError("");
+      const formData = new FormData();
+      formData.append("sizes", sizes.join(","));
+      if (sizes.length) {
+        formData.append("sizeStock", JSON.stringify(cleaned));
+      }
+      formData.append("stock", String(sizes.length ? total : Math.max(0, Math.trunc(Number(sizeStockMap.__total) || 0))));
+
+      await axios.put(`${PRODUCTS_API_URL}/${product._id}`, formData, {
+        headers: { ...getAdminAuthHeaders() },
+      });
+
+      await loadProducts();
+      notifyProductsUpdated();
+      setRestockId("");
+      setStockNotice(successText);
+      window.setTimeout(() => setStockNotice(""), 4000);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to update stock");
+    } finally {
+      setStockBusyId("");
+    }
+  };
+
+  const markSoldOut = (product) => {
+    if (!window.confirm(`Mark "${product.name}" as SOLD OUT? Stock for every size becomes 0.`)) return;
+    const zeros = productSizeList(product).reduce((accumulator, size) => ({ ...accumulator, [size]: 0 }), { __total: 0 });
+    saveQuickStock(product, zeros, `${product.name} is now sold out.`);
+  };
+
+  const openRestock = (product) => {
+    const current = product.sizeStock || {};
+    const values = productSizeList(product).reduce((accumulator, size) => {
+      const key = Object.keys(current).find((k) => k.toUpperCase() === size);
+      accumulator[size] = key !== undefined ? String(current[key]) : "";
+      return accumulator;
+    }, {});
+    if (!productSizeList(product).length) values.__total = String(product.stock || 0);
+    setRestockValues(values);
+    setRestockId(product._id);
+  };
+
+  const fillRestock = (amount) => {
+    setRestockValues((prev) =>
+      Object.keys(prev).reduce((accumulator, key) => ({ ...accumulator, [key]: String(amount) }), {})
+    );
+  };
+
   const handleDelete = async (id) => {
-    console.log("Deleting product with id:", id);
+    const target = products.find((item) => item._id === id);
+    if (!window.confirm(`Delete "${target?.name || "this product"}" permanently? This cannot be undone.`)) return;
     try {
       await axios.delete(`${PRODUCTS_API_URL}/${id}`, {
         headers: {
@@ -534,6 +608,7 @@ function ManageProducts() {
         </section>
 
         {error && <p className="error-msg">{error}</p>}
+        {stockNotice && <p className="quick-stock-notice" role="status">{stockNotice}</p>}
 
         {loading ? (
           <p>Loading products...</p>
@@ -807,14 +882,90 @@ function ManageProducts() {
                             onChange={handleDraftChange}
                             readOnly={draftHasSizeStockEntries}
                           />
+                        ) : restockId === product._id ? (
+                          <div className="quick-stock-panel">
+                            <p className="quick-stock-title">Restock – units per size</p>
+                            <div className="quick-stock-inputs">
+                              {Object.keys(restockValues).map((size) => (
+                                <label key={`restock-${product._id}-${size}`}>
+                                  <span>{size === "__total" ? "Total" : size}</span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    inputMode="numeric"
+                                    value={restockValues[size]}
+                                    onChange={(event) =>
+                                      setRestockValues((prev) => ({ ...prev, [size]: event.target.value }))
+                                    }
+                                  />
+                                </label>
+                              ))}
+                            </div>
+                            <div className="quick-stock-presets">
+                              <span>Set all to:</span>
+                              {[5, 10, 20, 30].map((amount) => (
+                                <button key={amount} type="button" className="btn-slot" onClick={() => fillRestock(amount)}>
+                                  {amount}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="quick-stock-actions">
+                              <button
+                                type="button"
+                                className="btn-primary"
+                                disabled={stockBusyId === product._id}
+                                onClick={() => saveQuickStock(product, restockValues, `${product.name} restocked.`)}
+                              >
+                                {stockBusyId === product._id ? "Saving..." : "Save stock"}
+                              </button>
+                              <button type="button" className="btn-ghost" onClick={() => setRestockId("")}>
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
                         ) : (
-                          <span
-                            className={`admin-stock-badge ${
-                              product.stock === 0 ? "danger" : product.stock <= 10 ? "warning" : "safe"
-                            }`}
-                          >
-                            {product.stock}
-                          </span>
+                          <div className="quick-stock-cell">
+                            <span
+                              className={`admin-stock-badge ${
+                                product.stock === 0 ? "danger" : product.stock <= 10 ? "warning" : "safe"
+                              }`}
+                            >
+                              {product.stock === 0 ? "SOLD OUT" : product.stock}
+                            </span>
+                            {product.sizeStock && Object.keys(product.sizeStock).length > 0 && (
+                              <div className="quick-stock-sizes">
+                                {productSizeList(product).map((size) => {
+                                  const key = Object.keys(product.sizeStock).find((k) => k.toUpperCase() === size);
+                                  const qty = key !== undefined ? Number(product.sizeStock[key]) : 0;
+                                  return (
+                                    <span key={`${product._id}-chip-${size}`} className={`quick-size-chip ${qty === 0 ? "is-empty" : ""}`}>
+                                      {size}: {qty}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )}
+                            <div className="quick-stock-buttons">
+                              {product.stock > 0 && (
+                                <button
+                                  type="button"
+                                  className="btn-soldout"
+                                  disabled={stockBusyId === product._id}
+                                  onClick={() => markSoldOut(product)}
+                                >
+                                  Mark sold out
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="btn-restock"
+                                disabled={stockBusyId === product._id}
+                                onClick={() => openRestock(product)}
+                              >
+                                Restock
+                              </button>
+                            </div>
+                          </div>
                         )}
                       </td>
                       <td data-label="Actions" className="table-actions">

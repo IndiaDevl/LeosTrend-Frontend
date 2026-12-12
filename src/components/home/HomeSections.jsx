@@ -5,6 +5,8 @@ import { getOptimizedImageUrl, getProductReviewsApiUrl } from "../../utils/api";
 import { buildWhatsAppLink, INSTAGRAM_URL, WHATSAPP_NUMBER } from "../../config/site";
 import "./HomeSections.css";
 import { HOME_FAQ, productPath } from "../../seo/content";
+import ProductBadges from "../ProductBadges";
+import { getNewProductIds, isSoldOut, soldOutLast } from "../../utils/productStatus";
 
 /* ------------------------------------------------------------------ */
 /* Marquee: pausable, pauses on hover/focus, static for reduced motion */
@@ -87,14 +89,15 @@ const uniqueByName = (list) => {
 export function ProductTabs({ products = [], loading = false, onQuickView }) {
   const newDrops = useMemo(() => {
     const addedAt = (p) => Date.parse(p.createdAt || p.created_at || "") || 0;
-    return uniqueByName([...products].sort((a, b) => addedAt(b) - addedAt(a))).slice(0, 8);
+    return soldOutLast(uniqueByName([...products].sort((a, b) => addedAt(b) - addedAt(a))).slice(0, 8));
   }, [products]);
+  const newIds = useMemo(() => getNewProductIds(products), [products]);
 
   const trending = useMemo(() => {
     const flagged = products
       .filter((p) => p.isTrending)
       .sort((a, b) => (Number(a.trendingPosition) || 99) - (Number(b.trendingPosition) || 99));
-    return uniqueByName(flagged).slice(0, 8);
+    return soldOutLast(uniqueByName(flagged).slice(0, 8));
   }, [products]);
 
   const tabs = [
@@ -155,7 +158,8 @@ export function ProductTabs({ products = [], loading = false, onQuickView }) {
           : current.items.map((product) => (
             <li key={product.id} className="hs-card">
               <Link to={productPath(product)} className="hs-card-link">
-                <span className="hs-card-media">
+                <span className={`hs-card-media${isSoldOut(product) ? " is-sold-out" : ""}`}>
+                  <ProductBadges product={product} isNew={newIds.has(String(product.id))} />
                   <img
                     src={getOptimizedImageUrl(product.image, { width: 480, height: 600 })}
                     srcSet={`${getOptimizedImageUrl(product.image, { width: 320, height: 400 })} 320w, ${getOptimizedImageUrl(product.image, { width: 480, height: 600 })} 480w, ${getOptimizedImageUrl(product.image, { width: 720, height: 900 })} 720w`}
